@@ -1,4 +1,5 @@
 
+import { Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import "./HelpSupport.css";
 
@@ -17,6 +18,24 @@ function HelpSupport() {
             Need a little guidance? Find answers to common questions
             about using TravelMint.
           </p>
+
+          <nav className="help-support-actions" aria-label="Helpful destinations">
+            <Link to="/trips">
+              <span>01</span>
+              <strong>Browse your journeys</strong>
+              <span aria-hidden="true">↗</span>
+            </Link>
+            <Link to="/ai-assistant">
+              <span>02</span>
+              <strong>Ask TravelMint AI</strong>
+              <span aria-hidden="true">↗</span>
+            </Link>
+            <Link to="/settings">
+              <span>03</span>
+              <strong>Manage your account</strong>
+              <span aria-hidden="true">↗</span>
+            </Link>
+          </nav>
 
           <section className="help-card">
             <h2>Frequently Asked Questions</h2>

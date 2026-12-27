@@ -1,15 +1,52 @@
 
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import "./Home.css";
 
 function Home() {
+  useEffect(() => {
+    const revealElements = document.querySelectorAll(".public-home [data-reveal]");
+    const revealAll = () => {
+      revealElements.forEach((element) => element.classList.add("is-visible"));
+    };
+
+    if (
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      !("IntersectionObserver" in window)
+    ) {
+      revealAll();
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries, currentObserver) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            currentObserver.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -30px 0px" },
+    );
+
+    revealElements.forEach((element) => observer.observe(element));
+
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <main className="public-home">
       <div className="public-hero-shell">
-        <header className="public-nav">
+        <header className="public-nav" data-reveal="down">
           <Link to="/" className="public-brand">
-            <span className="public-brand-mark">✳</span>
-            TravelMint
+            <span className="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 32 32">
+                <path d="M4 24 13 7l6 11 3-5 6 11H4Z" />
+                <path d="m11 13 2 3 2-2" />
+              </svg>
+            </span>
+            <span className="brand-name">TravelMint</span>
           </Link>
 
           <nav className="public-nav-links">
@@ -28,36 +65,34 @@ function Home() {
           </div>
         </header>
 
-        <div className="public-hero-art">
+        <div className="public-hero-art" data-reveal="scale">
           <img
             src="/images/hero-mountain-lake.png"
             alt="Mountain lake surrounded by alpine peaks"
             className="public-hero-image"
           />
           <div className="public-image-overlay" aria-hidden="true" />
-          <div className="public-art-label">
-          </div>
         </div>
 
         <section className="public-hero">
           <div className="public-hero-content">
-            <span className="public-eyebrow">
+            <span className="public-eyebrow" data-reveal="left">
               <span className="public-eyebrow-dot" />
               YOUR JOURNEY, BEAUTIFULLY ORGANIZED
             </span>
 
-            <h1>
+            <h1 data-reveal="left">
               Go further.
               <br />
               <span>Wander smarter.</span>
             </h1>
 
-            <p className="public-hero-description">
+            <p className="public-hero-description" data-reveal="left">
               From the first spark of inspiration to the journey home,
               make every trip more thoughtful, effortless and yours.
             </p>
 
-            <div className="public-hero-actions">
+            <div className="public-hero-actions" data-reveal="left">
               <Link to="/register" className="public-primary-button">
                 Start your journey <span>↗</span>
               </Link>
@@ -66,7 +101,7 @@ function Home() {
               </a>
             </div>
 
-            <div className="public-quick-features">
+            <div className="public-quick-features" data-reveal="left">
               <div>
                 <span aria-hidden="true">▦</span>
                 Plan trips
@@ -85,13 +120,8 @@ function Home() {
       </div>
 
       <section className="public-features" id="features">
-        <div className="public-features-heading">
+        <div className="public-features-heading" data-reveal="right">
           <div>
-            <br>    
-
-            
-            
-            </br>
             <span className="public-section-label">THE TRAVELMINT EXPERIENCE</span>
             <h2>
               Everything you need.
@@ -106,7 +136,7 @@ function Home() {
         </div>
 
         <div className="public-feature-grid">
-          <article className="public-feature-card">
+          <article className="public-feature-card" data-reveal>
             <div className="public-feature-top">
               <span>01 / PLAN</span>
               <span className="public-feature-icon" aria-hidden="true">⌖</span>
@@ -119,7 +149,7 @@ function Home() {
             <a href="#trip-planning">Discover more <span>↗</span></a>
           </article>
 
-          <article className="public-feature-card">
+          <article className="public-feature-card" data-reveal>
             <div className="public-feature-top">
               <span>02 / TRACK</span>
               <span className="public-feature-icon" aria-hidden="true">▱</span>
@@ -132,7 +162,7 @@ function Home() {
             <a href="#expense-tracking">Discover more <span>↗</span></a>
           </article>
 
-          <article className="public-feature-card">
+          <article className="public-feature-card" data-reveal>
             <div className="public-feature-top">
               <span>03 / DISCOVER</span>
               <span className="public-feature-icon" aria-hidden="true">✧</span>
@@ -148,13 +178,13 @@ function Home() {
       </section>
 
       <section className="public-intro" id="about">
-        <span className="public-section-label">A BETTER WAY TO GET AWAY</span>
-        <h2>
+        <span className="public-section-label" data-reveal>A BETTER WAY TO GET AWAY</span>
+        <h2 data-reveal>
           Less time managing.
           <br />
           <span>More time discovering.</span>
         </h2>
-        <p>
+        <p data-reveal>
           Travel should feel like freedom, not another thing to organize.
           TravelMint brings your plans, spending and inspiration into one
           considered space.
@@ -162,7 +192,7 @@ function Home() {
       </section>
 
       <section className="public-story-section" id="trip-planning">
-        <div className="public-story-visual public-story-map">
+        <div className="public-story-visual public-story-map" data-reveal="left">
           <div className="public-visual-topline">
             <span>YOUR NEXT ADVENTURE</span>
             <span>01 — PLAN</span>
@@ -180,7 +210,7 @@ function Home() {
           </div>
         </div>
 
-        <div className="public-story-copy">
+        <div className="public-story-copy" data-reveal="right">
           <span className="public-section-label">01 / PLAN WITH PURPOSE</span>
           <h2>
             Every journey
@@ -200,7 +230,7 @@ function Home() {
       </section>
 
       <section className="public-story-section public-story-reverse" id="expense-tracking">
-        <div className="public-story-visual public-expense-visual">
+        <div className="public-story-visual public-expense-visual" data-reveal="right">
           <div className="public-visual-topline">
             <span>TRAVEL, MINDFULLY</span>
             <span>02 — TRACK</span>
@@ -227,7 +257,7 @@ function Home() {
           </div>
         </div>
 
-        <div className="public-story-copy">
+        <div className="public-story-copy" data-reveal="left">
           <span className="public-section-label">02 / SPEND THOUGHTFULLY</span>
           <h2>
             More experiences.
@@ -247,7 +277,7 @@ function Home() {
       </section>
 
       <section className="public-story-section" id="ai-planner">
-        <div className="public-story-visual public-ai-visual">
+        <div className="public-story-visual public-ai-visual" data-reveal="left">
           <div className="public-visual-topline">
             <span>A LITTLE INSPIRATION</span>
             <span>03 — DISCOVER</span>
@@ -269,7 +299,7 @@ function Home() {
           </div>
         </div>
 
-        <div className="public-story-copy">
+        <div className="public-story-copy" data-reveal="right">
           <span className="public-section-label">03 / LET IDEAS TAKE FLIGHT</span>
           <h2>
             A little help
@@ -290,29 +320,37 @@ function Home() {
       </section>
 
       <section className="public-cta">
-        <span className="public-section-label">
+        <span className="public-section-label" data-reveal>
           YOUR NEXT CHAPTER STARTS HERE
         </span>
-        <h2>
+        <h2 data-reveal>
           The world is waiting.
           <br />
           <span>Are you ready?</span>
         </h2>
-        <p>
+        <p data-reveal>
           Make room for new places, new experiences and journeys worth
           remembering.
         </p>
-        <span className="public-cta-note">
+        <span className="public-cta-note" data-reveal>
           PLAN THOUGHTFULLY. TRAVEL FREELY.
         </span>
+        <Link to="/register" className="public-cta-button" data-reveal>
+          Start your journey <span aria-hidden="true">↗</span>
+        </Link>
       </section>
 
       <footer className="public-footer">
-        <Link to="/" className="public-brand">
-          <span className="public-brand-mark">✳</span>
-          TravelMint
+        <Link to="/" className="public-brand" data-reveal>
+          <span className="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32">
+              <path d="M4 24 13 7l6 11 3-5 6 11H4Z" />
+              <path d="m11 13 2 3 2-2" />
+            </svg>
+          </span>
+          <span className="brand-name">TravelMint</span>
         </Link>
-        <span>TRAVEL WELL. SPEND THOUGHTFULLY.</span>
+        <span data-reveal>TRAVEL WELL. SPEND THOUGHTFULLY.</span>
       </footer>
     </main>
   );

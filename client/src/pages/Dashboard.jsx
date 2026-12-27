@@ -6,6 +6,7 @@ import remarkGfm from "remark-gfm";
 import api from "../api/api";
 import Navbar from "../components/Navbar";
 import NewTripModal from "../components/NewTripModal";
+import TripCard from "../components/TripCard";
 import "./Dashboard.css";
 
 const formatCurrency = (amount) =>
@@ -349,7 +350,7 @@ function Dashboard() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [selectedDestination]);
 
-  // Reveal editorial sections as they enter the viewport.
+  // Reveal dashboard content as it enters the viewport.
   useEffect(() => {
     const elements = document.querySelectorAll("[data-reveal]");
 
@@ -378,7 +379,7 @@ function Dashboard() {
     elements.forEach((element) => observer.observe(element));
 
     return () => observer.disconnect();
-  }, []);
+  }, [loading]);
 
   const fetchTrips = async () => {
     try {
@@ -431,6 +432,10 @@ function Dashboard() {
   );
 
   const remainingBudget = totalBudget - totalSpent;
+  const spendPercentage =
+    totalBudget > 0
+      ? Math.max(0, Math.min(100, (totalSpent / totalBudget) * 100))
+      : 0;
 
   const overBudgetCount = trips.filter(
     (trip) =>
@@ -450,6 +455,10 @@ function Dashboard() {
     });
   };
 
+  const handleTripDelete = (id) => {
+    setTrips((current) => current.filter((trip) => trip.id !== id));
+  };
+
   return (
     <>
       <div
@@ -460,19 +469,25 @@ function Dashboard() {
       <Navbar />
 
       <main className="dashboard-container">
-        {/* CINEMATIC MAGAZINE COVER */}
+        {/* DASHBOARD INTRO */}
         <section className="editorial-hero">
+          <img
+            className="dashboard-hero-image"
+            src="https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=2400&q=90"
+            alt=""
+            aria-hidden="true"
+          />
           <div className="hero-copy">
+            <span className="hero-eyebrow">YOUR TRAVEL, MORE THOUGHTFULLY PLANNED</span>
             <h1 className="hero-title">
-              Somewhere
+              Make room
               <br />
-              <span>is calling.</span>
+              <span>for the journey.</span>
             </h1>
 
             <p>
-              Discover the places, people and experiences that
-              make this world extraordinary. Start with a question.
-              Leave with a thousand possibilities.
+              Keep your plans, spending and inspiration in one place.
+              Wherever you’re going, begin here.
             </p>
 
             <div className="hero-actions">
@@ -481,46 +496,38 @@ function Dashboard() {
                 className="hero-link"
                 onClick={() => setOpenModal(true)}
               >
-                PLAN YOUR FIRST TRIP <span>↗</span>
+                PLAN A TRIP <span>↗</span>
               </button>
 
               <a href="#discover" className="hero-link">
-                EXPLORE THE WORLD <span>↓</span>
+                FIND INSPIRATION <span>↓</span>
               </a>
             </div>
           </div>
 
           <div className="hero-bottom">
-            <span>01 — DISCOVER</span>
-            <span>THE WORLD IS YOURS TO EXPLORE</span>
+            <span>TRAVELMINT / YOUR DASHBOARD</span>
+            <span>PLAN WITH PURPOSE. TRAVEL FREELY.</span>
           </div>
 
-          <span className="hero-scroll-indicator" aria-hidden="true">
-            SCROLL TO EXPLORE
+          <span className="hero-photo-caption">
+            A quieter view, somewhere beyond the familiar.
           </span>
         </section>
 
         {/* PERSONAL TRAVEL LEDGER */}
-        {!loading && !fetchError && (
-          <section
-            className="ledger-section"
-          
-          >
-          <div className="section-index">
-            <span>02 / YOUR TRAVEL LEDGER</span>
+        <section className="ledger-section" aria-labelledby="ledger-title">
+          <div className="section-index" data-reveal>
+            <span>01 / YOUR TRAVEL LEDGER</span>
             <span>YOUR JOURNEYS AT A GLANCE</span>
           </div>
 
-          <div className="ledger-heading">
-            <h2>
-              Your journeys.
-              <br />
-              <em>Your numbers.</em>
-            </h2>
+          <div className="ledger-heading" data-reveal>
+            <h2 id="ledger-title">Your travel, at a glance.</h2>
           </div>
 
           {fetchError ? (
-            <div className="dashboard-message" role="alert">
+            <div className="dashboard-message" role="alert" data-reveal>
               <p>{fetchError}</p>
 
               <button
@@ -533,38 +540,59 @@ function Dashboard() {
                 Try again ↻
               </button>
             </div>
+          ) : loading ? (
+            <p className="ledger-loading" role="status" aria-live="polite">
+              Gathering your travel details…
+            </p>
           ) : (
-            <div className="ledger-grid">
-              <article>
-                <span>TOTAL JOURNEYS</span>
-                <strong>{loading ? "—" : trips.length}</strong>
-              </article>
+            <>
+              <div className="ledger-grid">
+                <article data-reveal>
+                  <span>TOTAL JOURNEYS</span>
+                  <strong>{trips.length}</strong>
+                </article>
 
-              <article>
-                <span>TOTAL BUDGET</span>
-                <strong>
-                  {loading ? "—" : formatCurrency(totalBudget)}
-                </strong>
-              </article>
+                <article data-reveal>
+                  <span>TOTAL BUDGET</span>
+                  <strong>{formatCurrency(totalBudget)}</strong>
+                </article>
 
-              <article>
-                <span>TOTAL SPENT</span>
-                <strong>
-                  {loading ? "—" : formatCurrency(totalSpent)}
-                </strong>
-              </article>
+                <article data-reveal>
+                  <span>TOTAL SPENT</span>
+                  <strong>{formatCurrency(totalSpent)}</strong>
+                </article>
 
-              <article>
-                <span>BUDGET REMAINING</span>
-                <strong>
-                  {loading ? "—" : formatCurrency(remainingBudget)}
-                </strong>
-              </article>
-            </div>
+                <article data-reveal>
+                  <span>BUDGET REMAINING</span>
+                  <strong>{formatCurrency(remainingBudget)}</strong>
+                </article>
+              </div>
+
+              <div className="ledger-spend">
+                <div className="ledger-spend-heading">
+                  <span>OVERALL BUDGET USED</span>
+                  <strong>
+                    {totalBudget > 0
+                      ? `${Math.round((totalSpent / totalBudget) * 100)}%`
+                      : "No budget set"}
+                  </strong>
+                </div>
+                <div
+                  className="ledger-spend-track"
+                  role="progressbar"
+                  aria-label="Overall trip budget used"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round(spendPercentage)}
+                >
+                  <span style={{ width: `${spendPercentage}%` }} />
+                </div>
+              </div>
+            </>
           )}
 
           {!loading && !fetchError && overBudgetCount > 0 && (
-            <p className="ledger-alert">
+            <p className="ledger-alert" data-reveal>
               {overBudgetCount}{" "}
               {overBudgetCount === 1
                 ? "journey is"
@@ -572,6 +600,58 @@ function Dashboard() {
               currently over budget.
             </p>
           )}
+        </section>
+
+        {!loading && !fetchError && (
+          <section
+            className="dashboard-trips-section"
+            aria-labelledby="dashboard-trips-title"
+          >
+            <div className="dashboard-trips-heading">
+              <div>
+                <span className="eyebrow">03 / YOUR ITINERARY</span>
+                <h2 id="dashboard-trips-title">Journeys in the making.</h2>
+              </div>
+              <button
+                type="button"
+                className="journey-add-button"
+                onClick={() => setOpenModal(true)}
+              >
+                Plan a trip <span aria-hidden="true">+</span>
+              </button>
+            </div>
+
+            {trips.length > 0 ? (
+              <>
+                <div className="dashboard-trip-grid">
+                  {trips.slice(0, 3).map((trip, index) => (
+                    <TripCard
+                      key={trip.id}
+                      trip={trip}
+                      onDelete={handleTripDelete}
+                      index={index}
+                    />
+                  ))}
+                </div>
+                {trips.length > 3 && (
+                  <button
+                    type="button"
+                    className="journeys-view-all"
+                    onClick={() => navigate("/trips")}
+                  >
+                    View all {trips.length} journeys{" "}
+                    <span aria-hidden="true">↗</span>
+                  </button>
+                )}
+              </>
+            ) : (
+              <div className="journeys-empty">
+                <p>No journeys planned yet. Your next one can start here.</p>
+                <button type="button" onClick={() => setOpenModal(true)}>
+                  Create your first trip <span aria-hidden="true">↗</span>
+                </button>
+              </div>
+            )}
           </section>
         )}
 
@@ -579,15 +659,14 @@ function Dashboard() {
         <section
           className="ai-section"
           id="ask-travelmint"
-          data-reveal
         >
-          <div className="section-index">
+          <div className="section-index" data-reveal>
             <span>02 / YOUR TRAVEL COMPANION</span>
             <span>ASK TRAVELMINT AI</span>
           </div>
 
           <div className={`ai-layout ${aiAnswer || aiLoading || aiNotice ? "has-answer" : ""}`}>
-            <div className="ai-heading">
+            <div className="ai-heading" data-reveal>
               <h2>
                 Every journey
                 <br />
@@ -600,7 +679,7 @@ function Dashboard() {
               </p>
             </div>
 
-            <div className="ai-interaction">
+            <div className="ai-interaction" data-reveal>
               <form onSubmit={handleQuestionSubmit}>
                 <label htmlFor="travel-question">
                   WHAT WOULD YOU LIKE TO KNOW?
@@ -698,12 +777,12 @@ function Dashboard() {
               id="destinations"
               data-reveal
             >
-              <div className="journal-entry-top">
-                <span>01 / TRAVELMINT JOURNAL</span>
+              <div className="journal-entry-top" data-reveal>
+                <span>04 / DESTINATION SPOTLIGHT</span>
                 <span>FIELD NOTES</span>
               </div>
 
-              <div className="journal-entry-heading">
+              <div className="journal-entry-heading" data-reveal>
                 <div>
                   <h3>Destinations</h3>
                   <p className="journal-subtitle">Places that stay with you.</p>
@@ -711,12 +790,12 @@ function Dashboard() {
                 <span className="journal-entry-mark">↗</span>
               </div>
 
-              <p className="journal-description">
+              <p className="journal-description" data-reveal>
                 Explore iconic cities, remote landscapes, hidden gems and unforgettable local experiences.
               </p>
 
-              <div className="destination-intro">
-                <span>04 / FIND YOUR NEXT ESCAPE</span>
+              <div className="destination-intro" data-reveal>
+                <span>FIND YOUR NEXT ESCAPE</span>
                 <h2>
                   Somewhere worth <em>getting lost.</em>
                 </h2>
@@ -728,6 +807,7 @@ function Dashboard() {
 
               <div
                 className="destination-showcase"
+                data-reveal
                 style={{
                   backgroundImage: `
                     linear-gradient(
@@ -825,9 +905,9 @@ function Dashboard() {
 
           {/* HORIZONTAL TRAVEL JOURNAL */}
           <section className="journal-index" aria-label="Travel journal categories">
-            <div className="journal-index-heading">
+            <div className="journal-index-heading" data-reveal>
               <div>
-                <span>02 / THE TRAVELMINT JOURNAL</span>
+                <span>05 / THE TRAVELMINT JOURNAL</span>
                 <h2>
                   A little knowledge. <em>A better journey.</em>
                 </h2>
@@ -863,7 +943,7 @@ function Dashboard() {
               </div>
             </div>
 
-            <div className="journal-index-track">
+            <div className="journal-index-track" data-reveal>
               {journalSections.map((item, index) => (
                 <button
                   type="button"
@@ -887,10 +967,6 @@ function Dashboard() {
                 <h3>{activeJournal.title}</h3>
                 <p className="journal-reading-description">{activeJournal.description}</p>
                 <p className="journal-reading-intro">{journalEditorialNotes[activeJournal.id].intro}</p>
-                <div className="journal-reading-meta">
-                  <span>TRAVELMINT JOURNAL</span>
-                  <span>4 IDEAS TO TAKE WITH YOU</span>
-                </div>
               </div>
 
               <div className="journal-reading-stories">
@@ -916,11 +992,6 @@ function Dashboard() {
 
               <div className="journal-reading-bottom">
                 <p>{journalEditorialNotes[activeJournal.id].closing}</p>
-                <div className="journal-reading-topics">
-                  {activeJournal.topics.map((topic) => (
-                    <span key={topic}>{topic}</span>
-                  ))}
-                </div>
               </div>
             </div>
           </section>
@@ -928,7 +999,7 @@ function Dashboard() {
 
         
 
-        <footer className="dashboard-footer">
+        <footer className="dashboard-footer" data-reveal>
           <strong>TRAVELMINT®</strong>
           <span>Made for the places that stay with you.</span>
           <span>PLAN WITH PURPOSE.</span>

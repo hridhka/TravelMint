@@ -133,7 +133,7 @@ function MyTrips() {
   ).length;
 
   return (
-    <>
+    <div className="my-trips-shell">
       <div className="my-trips-background" aria-hidden="true" />
       <Navbar />
 
@@ -279,11 +279,12 @@ function MyTrips() {
             </div>
           ) : filteredTrips.length > 0 ? (
             <div className="my-trips-grid">
-              {filteredTrips.map((trip) => (
+              {filteredTrips.map((trip, index) => (
                 <TripCard
                   key={trip.id}
                   trip={trip}
                   onDelete={handleTripDelete}
+                  index={index}
                 />
               ))}
             </div>
@@ -349,7 +350,7 @@ function MyTrips() {
         endDate={endDate}
         setEndDate={setEndDate}
       />
-    </>
+    </div>
   );
 }
 

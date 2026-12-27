@@ -29,7 +29,7 @@ const destinationImages = {
   china: "photo-1508804185872-d7badad00f7d",
 };
 
-function TripCard({ trip, onDelete }) {
+function TripCard({ trip, onDelete, index = 0 }) {
   const navigate = useNavigate();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -129,6 +129,7 @@ function TripCard({ trip, onDelete }) {
   return (
     <article
       className="trip-card"
+      style={{ animationDelay: `${180 + index * 80}ms` }}
       onClick={() => {
         if (!confirmDelete) navigate(`/trips/${trip.id}`);
       }}

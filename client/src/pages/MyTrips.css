@@ -47,6 +47,25 @@
   border-bottom: 1px solid rgba(49, 72, 54, 0.14);
 }
 
+.my-trips-hero > div:first-child {
+  animation: my-trips-rise-in 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.my-trips-hero-index {
+  animation: my-trips-postcard-in 850ms 180ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  transition: transform 240ms ease, filter 240ms ease;
+}
+
+.my-trips-hero-index:hover {
+  transform: translateY(-5px) rotate(-1deg);
+  filter: drop-shadow(0 12px 18px rgba(44, 66, 49, 0.12));
+}
+
+.postcard-plane {
+  display: inline-block;
+  animation: my-trips-plane-float 2.8s ease-in-out infinite;
+}
+
 .my-trips-hero h1 {
   margin: 0;
   font-family: Georgia, "Times New Roman", serif;
@@ -72,6 +91,13 @@
 .my-trips-overview {
   padding: 34px 0 38px;
   border-bottom: 1px solid #e6e7df;
+}
+
+.my-trips-overview-heading,
+.my-trips-collection-heading,
+.my-trips-controls,
+.my-trips-footer {
+  animation: my-trips-rise-in 650ms 100ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
 .my-trips-overview-heading,
@@ -110,12 +136,17 @@
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 160ms ease, transform 160ms ease;
+  transition: background 160ms ease, transform 160ms ease, box-shadow 160ms ease;
 }
 
 .my-trips-add-button:hover {
   background: #203e2a;
-  transform: translateY(-1px);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(41, 76, 52, 0.18);
+}
+
+.my-trips-add-button:active {
+  transform: translateY(0) scale(0.97);
 }
 
 .my-trips-add-button span {
@@ -137,6 +168,12 @@
   gap: 8px;
   padding: 22px 24px;
   border-right: 1px solid #e7e8e0;
+  transition: background 220ms ease, transform 220ms ease;
+}
+
+.my-trips-stats article:hover {
+  background: rgba(232, 239, 226, 0.55);
+  transform: translateY(-3px);
 }
 
 .my-trips-stats article:last-child {
@@ -147,6 +184,7 @@
   font-family: Georgia, "Times New Roman", serif;
   font-size: 32px;
   line-height: 1;
+  animation: my-trips-number-in 600ms 220ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
 .my-trips-stat-label {
@@ -184,6 +222,14 @@
   background: #fbfaf6;
   border: 1px solid #e6e7df;
   border-radius: 7px;
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.my-trips-search:focus-within,
+.my-trips-select-label:focus-within {
+  border-color: #91a895;
+  box-shadow: 0 0 0 3px rgba(109, 146, 115, 0.12);
+  transform: translateY(-1px);
 }
 
 .my-trips-search svg {
@@ -223,6 +269,7 @@
   background: #fbfaf6;
   border: 1px solid #e6e7df;
   border-radius: 7px;
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
 }
 
 .my-trips-select-label > span {
@@ -255,6 +302,10 @@
   min-width: 0;
 }
 
+.my-trips-grid > * {
+  animation: my-trips-card-in 620ms 180ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
 .my-trips-loading,
 .my-trips-empty,
 .my-trips-message {
@@ -268,6 +319,7 @@
   border: 1px dashed #dce1d7;
   border-radius: 14px;
   text-align: center;
+  animation: my-trips-rise-in 500ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
 .my-trips-loading p,
@@ -299,6 +351,7 @@
   margin-bottom: 15px;
   color: #55785b;
   font-size: 30px;
+  animation: my-trips-empty-spin 6s linear infinite;
 }
 
 .my-trips-empty .eyebrow {
@@ -342,6 +395,65 @@
   color: #294c34;
   font-weight: 700;
   letter-spacing: 2px;
+}
+
+@keyframes my-trips-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes my-trips-postcard-in {
+  from {
+    opacity: 0;
+    transform: translateX(28px) rotate(4deg);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) rotate(0);
+  }
+}
+
+@keyframes my-trips-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(26px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes my-trips-number-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes my-trips-plane-float {
+  0%, 100% {
+    transform: translate(0, 0) rotate(-4deg);
+  }
+  50% {
+    transform: translate(3px, -5px) rotate(2deg);
+  }
+}
+
+@keyframes my-trips-empty-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .my-trips-page button:focus-visible,

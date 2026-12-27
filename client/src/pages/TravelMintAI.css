@@ -1,15 +1,13 @@
 
-:root {
-  --ai-green: #173d32;
-  --ai-dark: #102b24;
-  --ai-cream: #f5f2e9;
-  --ai-muted: #8c968b;
-  --ai-border: rgba(23, 61, 50, 0.14);
-}
-
 /* Main layout */
 
 .tm-ai-layout {
+  --ai-green: #778674;
+  --ai-dark: #49362e;
+  --ai-cream: #f5ece6;
+  --ai-muted: #796a62;
+  --ai-border: rgba(73, 54, 46, 0.16);
+
   display: flex;
   min-height: 100vh;
   padding-top: 105px;
@@ -29,7 +27,7 @@
   flex-direction: column;
   width: 265px;
   padding: 24px 16px;
-  background: #eae9df;
+  background: #eee3dc;
   border-right: 1px solid var(--ai-border);
 }
 
@@ -39,8 +37,8 @@
   gap: 12px;
   width: 100%;
   padding: 14px 16px;
-  border: 1px solid rgba(23, 61, 50, 0.2);
-  border-radius: 12px;
+  border: 1px solid rgba(73, 54, 46, 0.22);
+  border-radius: 7px;
   background: transparent;
   color: var(--ai-green);
   font-size: 14px;
@@ -256,7 +254,7 @@
   align-self: flex-end;
   padding: 17px 22px;
   border-radius: 17px 17px 4px 17px;
-  background: var(--ai-green);
+  background: #4b382f;
   color: white;
   box-shadow: 0 8px 20px rgba(23, 61, 50, 0.08);
 }
@@ -393,11 +391,7 @@
   max-width: 900px;
   margin: 0 auto;
   padding: 18px 7% 22px;
-  background: linear-gradient(
-    to bottom,
-    rgba(245, 242, 233, 0),
-    var(--ai-cream) 18%
-  );
+  background: var(--ai-cream);
 }
 
 .tm-ai-form label {
@@ -414,8 +408,8 @@
   align-items: center;
   gap: 14px;
   padding: 14px 16px;
-  border: 1px solid rgba(23, 61, 50, 0.2);
-  border-radius: 16px;
+  border: 1px solid rgba(73, 54, 46, 0.2);
+  border-radius: 10px;
   background: #fffefa;
   box-shadow: 0 8px 30px rgba(23, 61, 50, 0.06);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -562,7 +556,7 @@ body::-webkit-scrollbar,
     bottom: auto;
     width: 100%;
     height: auto;
-    max-height: 220px;
+    max-height: none;
     padding: 12px 15px;
     border-right: none;
     border-bottom: 1px solid var(--ai-border);
@@ -573,7 +567,22 @@ body::-webkit-scrollbar,
   }
 
   .tm-ai-history-list {
-    max-height: 95px;
+    flex-direction: row;
+    max-height: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 4px;
+  }
+
+  .tm-ai-history-item {
+    flex: 0 0 190px;
+    min-height: 44px;
+    border: 1px solid var(--ai-border);
+    border-radius: 5px;
+  }
+
+  .tm-ai-history-status {
+    flex: 0 0 100%;
   }
 
   .tm-ai-sidebar-footer {
@@ -581,7 +590,7 @@ body::-webkit-scrollbar,
   }
 
   .tm-ai-main {
-    min-height: calc(100vh - 320px);
+    min-height: 62vh;
     margin-left: 0;
   }
 
@@ -619,6 +628,25 @@ body::-webkit-scrollbar,
   }
 }
 
+@media (max-width: 380px) {
+  .tm-ai-sidebar {
+    padding: 10px 12px;
+  }
+
+  .tm-ai-history-item {
+    flex-basis: 160px;
+  }
+
+  .tm-ai-chat {
+    padding: 28px 16px 38px;
+  }
+
+  .tm-ai-form {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+}
+
 
 /* TravelMint conversation styling */
 
@@ -626,7 +654,7 @@ body::-webkit-scrollbar,
   max-width: 72%;
   padding: 16px 22px;
   border-radius: 18px 18px 5px 18px;
-  background: #173d32;
+  background: #4b382f;
   color: #fffefa;
   box-shadow: 0 5px 16px rgba(23, 61, 50, 0.07);
 }

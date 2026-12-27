@@ -13,6 +13,7 @@ import HelpSupport from "./pages/HelpSupport";
 import "./travelmint-design.css";
 
 import "./global-theme.css";
+import "./travelmint-pages.css";
 
 function ProtectedRoute({ children }) {
   const token = localStorage.getItem("token");

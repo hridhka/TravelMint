@@ -1612,3 +1612,451 @@
   }
 }
 
+/* LANDING PAGE — NAVBAR BRAND IDENTITY */
+.public-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  text-decoration: none;
+}
+
+.public-brand .brand-mark {
+  display: inline-flex;
+  width: 21px;
+  height: 21px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+}
+
+.public-brand .brand-mark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.public-nav .public-brand .brand-mark,
+.public-nav .public-brand .brand-name {
+  color: #ffffff;
+}
+
+.public-nav .public-brand .brand-name {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 25px;
+  font-weight: 500;
+  letter-spacing: -0.8px;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+.public-nav .public-brand {
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.4));
+}
+
+.public-footer .public-brand .brand-mark,
+.public-footer .public-brand .brand-name {
+  color: #20372D;
+}
+
+.public-footer .public-brand .brand-name {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 25px;
+  font-weight: 500;
+  letter-spacing: -0.8px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* Public navigation actions */
+.public-nav .public-nav-actions {
+  gap: 12px;
+}
+
+.public-nav .public-signin {
+  min-height: 44px;
+  padding: 0 17px;
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  border-radius: 999px;
+  background: rgba(18, 38, 29, 0.2);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  backdrop-filter: blur(8px);
+  transition:
+    background 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    transform 180ms ease;
+}
+
+.public-nav .public-signin::after {
+  display: none;
+}
+
+.public-nav .public-signin:hover {
+  transform: translateY(-1px);
+  border-color: #ffffff;
+  background: rgba(18, 38, 29, 0.42);
+  color: #ffffff;
+}
+
+.public-nav .public-signin:focus-visible,
+.public-nav .public-get-started:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+.public-nav .public-get-started {
+  min-height: 44px;
+  padding: 0 18px;
+  gap: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  background: #d3b878;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.2);
+  color: #193729;
+  font-size: 12px;
+  font-weight: 700;
+  transition:
+    background 180ms ease,
+    box-shadow 180ms ease,
+    color 180ms ease,
+    transform 180ms ease;
+}
+
+.public-nav .public-get-started:hover {
+  transform: translateY(-2px);
+  background: #e2ca91;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.24);
+  color: #193729;
+}
+
+.public-nav .public-get-started span {
+  display: inline-block;
+  transition: transform 180ms ease;
+}
+
+.public-nav .public-get-started:hover span {
+  transform: translate(2px, -2px);
+}
+
+@media (max-width: 650px) {
+  .public-nav .public-nav-actions {
+    gap: 8px;
+  }
+
+  .public-nav .public-signin,
+  .public-nav .public-get-started {
+    min-height: 38px;
+    font-size: 11px;
+  }
+
+  .public-nav .public-signin {
+    padding: 0 11px;
+  }
+
+  .public-nav .public-get-started {
+    padding: 0 13px;
+    gap: 7px;
+  }
+}
+
+@media (max-width: 420px) {
+  .public-nav .public-brand .brand-mark {
+    width: 18px;
+    height: 18px;
+  }
+
+  .public-nav .public-brand .brand-name {
+    font-size: 20px;
+  }
+
+  .public-nav .public-signin {
+    padding: 0 8px;
+  }
+
+  .public-nav .public-get-started {
+    padding: 0 10px;
+  }
+}
+
+/* Scroll reveal animations */
+.public-home [data-reveal] {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+  transition:
+    opacity 650ms cubic-bezier(0.2, 0.65, 0.3, 1),
+    transform 650ms cubic-bezier(0.2, 0.65, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.public-home [data-reveal="down"] {
+  transform: translate3d(0, -16px, 0);
+}
+
+.public-home [data-reveal="left"] {
+  transform: translate3d(-24px, 0, 0);
+}
+
+.public-home [data-reveal="right"] {
+  transform: translate3d(24px, 0, 0);
+}
+
+.public-home [data-reveal="scale"] {
+  transform: translate3d(0, 14px, 0) scale(0.96);
+}
+
+.public-home [data-reveal].is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.public-hero-content > [data-reveal]:nth-child(2) {
+  transition-delay: 80ms;
+}
+
+.public-hero-content > [data-reveal]:nth-child(3) {
+  transition-delay: 150ms;
+}
+
+.public-hero-content > [data-reveal]:nth-child(4) {
+  transition-delay: 220ms;
+}
+
+.public-hero-content > [data-reveal]:nth-child(5) {
+  transition-delay: 290ms;
+}
+
+.public-feature-card:nth-child(2) {
+  transition-delay: 100ms;
+}
+
+.public-feature-card:nth-child(3) {
+  transition-delay: 200ms;
+}
+
+.public-story-section > [data-reveal]:last-child {
+  transition-delay: 120ms;
+}
+
+.public-cta > [data-reveal]:nth-child(2) {
+  transition-delay: 100ms;
+}
+
+.public-cta > [data-reveal]:nth-child(3) {
+  transition-delay: 180ms;
+}
+
+.public-cta > [data-reveal]:nth-child(4) {
+  transition-delay: 260ms;
+}
+
+.public-feature-card[data-reveal].is-visible:hover {
+  transform: translateY(-5px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .public-home [data-reveal],
+  .public-home [data-reveal].is-visible {
+    opacity: 1;
+    transform: none;
+    transition: none;
+    will-change: auto;
+  }
+}
+
+.public-hero .public-primary-button {
+  background: #d3b878;
+  box-shadow: 0 6px 16px rgba(25, 55, 41, 0.24);
+  color: #193729;
+  transition:
+    background 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+
+.public-hero .public-primary-button:hover {
+  background: #e2ca91;
+  box-shadow: 0 9px 22px rgba(25, 55, 41, 0.3);
+  color: #193729;
+}
+
+/* Warm editorial palette shared with the approved TravelMint direction. */
+.public-home {
+  --home-green: #778674;
+  --home-deep: #49362e;
+  --home-cream: #f5ece6;
+  --home-muted: #796a62;
+  --home-ink: #49362e;
+  background: var(--home-cream);
+  color: var(--home-ink);
+}
+
+.public-nav .public-brand,
+.public-footer .public-brand {
+  color: #49362e;
+}
+
+.public-nav .public-brand .brand-mark,
+.public-footer .public-brand .brand-mark {
+  color: #778674;
+}
+
+.public-nav .public-nav-links a,
+.public-nav .public-signin {
+  color: #59463d;
+}
+
+.public-nav .public-nav-links a:hover,
+.public-nav .public-signin:hover {
+  color: #778674;
+}
+
+.public-get-started,
+.public-primary-button,
+.public-hero .public-primary-button {
+  border: 1px solid #4b382f;
+  background: #4b382f;
+  color: #fffaf5;
+  box-shadow: 0 6px 16px rgba(57, 39, 31, 0.14);
+}
+
+.public-get-started:hover,
+.public-primary-button:hover,
+.public-hero .public-primary-button:hover {
+  border-color: #382820;
+  background: #382820;
+  color: #fffaf5;
+  box-shadow: 0 9px 22px rgba(57, 39, 31, 0.2);
+}
+
+.public-hero::before {
+  background: linear-gradient(
+    90deg,
+    rgba(247, 239, 233, 0.84) 0%,
+    rgba(247, 239, 233, 0.66) 24%,
+    rgba(247, 239, 233, 0.38) 44%,
+    rgba(247, 239, 233, 0.12) 65%,
+    transparent 86%
+  );
+}
+
+.public-hero h1,
+.public-intro h2,
+.public-features h2,
+.public-cta h2 {
+  color: #49362e;
+}
+
+.public-hero h1 span,
+.public-intro h2 span,
+.public-features h2 span,
+.public-cta h2 span {
+  color: #778674;
+}
+
+.public-hero-description,
+.public-intro > p,
+.public-features-heading > p,
+.public-cta > p {
+  color: #6f625b;
+}
+
+.public-secondary-button {
+  color: #49362e;
+}
+
+.public-eyebrow,
+.public-section-label {
+  color: #78685e;
+}
+
+.public-eyebrow-dot {
+  background: #89937f;
+}
+
+.public-intro,
+.public-feature-card,
+.public-expense-card {
+  background: #fffaf5;
+}
+
+.public-feature-card {
+  border-color: #e7d9d0;
+  box-shadow: 0 8px 26px rgba(69, 48, 37, 0.045);
+}
+
+.public-feature-card h3,
+.public-feature-card a,
+.public-story-copy h2,
+.public-expense-card strong {
+  color: #49362e;
+}
+
+.public-feature-card p,
+.public-story-copy p,
+.public-story-copy li {
+  color: #75665e;
+}
+
+.public-feature-top,
+.public-feature-card a span {
+  color: #778674;
+}
+
+.public-cta {
+  background: #eee2da;
+  color: #49362e;
+}
+
+.public-cta-note {
+  color: #78685e;
+}
+
+.public-cta-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 30px;
+  min-height: 50px;
+  margin-top: 26px;
+  padding: 0 18px;
+  border: 1px solid #4b382f;
+  background: #4b382f;
+  color: #fffaf5;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 160ms ease, transform 160ms ease;
+}
+
+.public-cta-button:hover {
+  transform: translateY(-2px);
+  background: #382820;
+}
+
+.public-cta-button span {
+  font-size: 16px;
+}
+
+.public-footer {
+  background: #f5ece6;
+  border-top-color: #e4d7cf;
+}
+
+.public-footer > span {
+  color: #78685e;
+}
+
+@media (max-width: 650px) {
+  .public-cta-button {
+    width: min(100%, 290px);
+  }
+}
+

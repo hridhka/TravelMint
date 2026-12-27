@@ -59,9 +59,12 @@ function Register() {
 
         <Link to="/" className="auth-brand auth-brand-light">
           <span className="auth-brand-mark" aria-hidden="true">
-            ✳
+            <svg viewBox="0 0 32 32">
+              <path d="M4 24 13 7l6 11 3-5 6 11H4Z" />
+              <path d="m11 13 2 3 2-2" />
+            </svg>
           </span>
-          TravelMint
+          <span className="auth-brand-name">TravelMint</span>
         </Link>
 
         <div className="auth-visual-copy">
@@ -86,9 +89,12 @@ function Register() {
       <section className="auth-panel">
         <Link to="/" className="auth-brand auth-brand-dark">
           <span className="auth-brand-mark" aria-hidden="true">
-            ✳
+            <svg viewBox="0 0 32 32">
+              <path d="M4 24 13 7l6 11 3-5 6 11H4Z" />
+              <path d="m11 13 2 3 2-2" />
+            </svg>
           </span>
-          TravelMint
+          <span className="auth-brand-name">TravelMint</span>
         </Link>
 
         <div className="auth-form-content">

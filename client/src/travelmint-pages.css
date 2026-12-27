@@ -1,0 +1,410 @@
+.public-home,
+.auth-page,
+.my-trips-shell,
+.trip-container,
+.settings-page,
+.help-support-page,
+.tm-ai-layout {
+  font-family: "DM Sans", "Segoe UI", sans-serif;
+}
+
+body:has(.my-trips-shell),
+body:has(.trip-container),
+body:has(.settings-page),
+body:has(.help-support-page) {
+  background: #f3e9e3;
+}
+
+.my-trips-shell {
+  --journey-bg: #f3e9e3;
+  --journey-paper: #fffaf5;
+  --journey-ink: #4a372f;
+  --journey-muted: #796a62;
+  --journey-sage: #7d8b76;
+  --journey-border: #e5d8d0;
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  background: var(--journey-bg);
+}
+
+.my-trips-shell .my-trips-background {
+  background: #f3e9e3;
+}
+
+.my-trips-page {
+  color: var(--journey-ink);
+}
+
+.my-trips-page .eyebrow,
+.my-trips-page .my-trips-result-count,
+.my-trips-page .my-trips-stat-label {
+  color: var(--journey-muted);
+}
+
+.my-trips-page .my-trips-hero h1,
+.my-trips-page .my-trips-overview-heading h2,
+.my-trips-page .my-trips-collection-heading h2,
+.my-trips-page .my-trips-stat-number {
+  color: var(--journey-ink);
+}
+
+.my-trips-page .my-trips-hero h1 em,
+.my-trips-page .my-trips-overview-heading h2 > span,
+.my-trips-page .my-trips-collection-heading h2 > span {
+  color: var(--journey-sage);
+}
+
+.my-trips-page .my-trips-stats {
+  gap: 0;
+  margin-top: 26px;
+  border: 0;
+  border-top: 1px solid var(--journey-border);
+  border-bottom: 1px solid var(--journey-border);
+  border-radius: 0;
+  background: transparent;
+}
+
+.my-trips-page .my-trips-stats article {
+  min-height: 0;
+  padding: 21px 20px;
+  border: 0;
+  border-right: 1px solid var(--journey-border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.my-trips-page .my-trips-stats article::before {
+  display: none;
+}
+
+.my-trips-page .my-trips-stats article:hover {
+  transform: none;
+  background: rgba(255, 250, 245, 0.55);
+  box-shadow: none;
+}
+
+.my-trips-page .my-trips-add-button {
+  border-color: #4b382f;
+  border-radius: 6px;
+  background: #4b382f;
+}
+
+.my-trips-page .my-trips-add-button:hover {
+  background: #382820;
+}
+
+.my-trips-page .my-trips-controls {
+  background: rgba(255, 250, 245, 0.76);
+  border-color: var(--journey-border);
+  border-radius: 8px;
+}
+
+.my-trips-page .my-trips-search,
+.my-trips-page .my-trips-select-label select {
+  border-color: var(--journey-border);
+  border-radius: 6px;
+  background: var(--journey-paper);
+  color: var(--journey-ink);
+}
+
+.my-trips-page .my-trips-search input {
+  color: var(--journey-ink);
+}
+
+.my-trips-page .trip-card {
+  --card-paper: #fffaf5;
+  --card-ink: #4a372f;
+  --card-muted: #796a62;
+  --card-green: #778674;
+  --card-border: #e5d8d0;
+  border-radius: 9px;
+  box-shadow: 0 7px 22px rgba(67, 47, 37, 0.07);
+}
+
+.my-trips-page .trip-card-status {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--journey-sage);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.my-trips-page .trip-card-progress-fill.success {
+  background: #7d8b76;
+}
+
+.my-trips-page .my-trips-footer {
+  border-top-color: var(--journey-border);
+  color: var(--journey-muted);
+}
+
+.my-trips-page .my-trips-footer span:first-child {
+  color: var(--journey-ink);
+}
+
+.my-trips-shell .modal-card {
+  --modal-ink: #4a372f;
+  --modal-muted: #796a62;
+  --modal-green: #778674;
+  --modal-paper: #fffaf5;
+  --modal-border: #e5d8d0;
+  border-radius: 10px;
+}
+
+.my-trips-shell .modal-toggle {
+  border-radius: 6px;
+  background: #f1e7e0;
+}
+
+.my-trips-shell .modal-toggle button,
+.my-trips-shell .style-chip,
+.my-trips-shell .select-btn {
+  border-radius: 5px;
+}
+
+.my-trips-shell .modal-submit {
+  border-color: #4b382f;
+  border-radius: 6px;
+  background: #4b382f;
+}
+
+.my-trips-shell .modal-submit:hover:not(:disabled) {
+  border-color: #382820;
+  background: #382820;
+}
+
+.trip-container .toolbar-add-btn,
+.trip-container .empty-add-btn,
+.trip-container .open-modal-btn,
+.trip-container .save-btn {
+  border-color: #4b382f;
+  border-radius: 6px;
+  background: #4b382f;
+}
+
+.trip-container .toolbar-add-btn:hover,
+.trip-container .empty-add-btn:hover,
+.trip-container .open-modal-btn:hover,
+.trip-container .save-btn:hover {
+  background: #382820;
+}
+
+.settings-page {
+  --settings-ink: #4a372f;
+  --settings-muted: #796a62;
+  --settings-sage: #7d8b76;
+  --settings-paper: #fffaf5;
+  --settings-border: #e5d8d0;
+  color: var(--settings-ink);
+}
+
+.settings-background {
+  background: #f3e9e3;
+}
+
+.settings-page .settings-content {
+  gap: 0;
+}
+
+.settings-page .settings-panel {
+  padding: 26px 0;
+  border: 0;
+  border-top: 1px solid var(--settings-border);
+  border-radius: 0;
+  background: transparent;
+}
+
+.settings-page .settings-profile-card {
+  border-color: var(--settings-border);
+  border-radius: 7px;
+  background: #f9f2ec;
+}
+
+.settings-page .settings-field select {
+  border-color: var(--settings-border);
+  border-radius: 6px;
+  background: var(--settings-paper);
+  color: var(--settings-ink);
+}
+
+.settings-page .settings-appearance-card {
+  border-color: var(--settings-border);
+  border-radius: 7px;
+  background: var(--settings-paper);
+}
+
+.settings-page .settings-appearance-card.selected {
+  border-color: #7d8b76;
+  background: #f1ece5;
+  box-shadow: 0 0 0 1px rgba(125, 139, 118, 0.12);
+}
+
+.settings-page .settings-save-button {
+  border-color: #4b382f;
+  border-radius: 6px;
+  background: #4b382f;
+}
+
+.settings-page .settings-save-button:hover {
+  background: #382820;
+}
+
+.tm-ai-layout .tm-ai-input-wrap button {
+  background: #4b382f;
+}
+
+.tm-ai-layout .tm-ai-input-wrap button:hover:not(:disabled) {
+  background: #382820;
+}
+
+.tm-ai-layout button:focus-visible,
+.tm-ai-layout textarea:focus-visible,
+.my-trips-page button:focus-visible,
+.my-trips-page input:focus-visible,
+.my-trips-page select:focus-visible,
+.settings-page button:focus-visible,
+.settings-page input:focus-visible,
+.settings-page select:focus-visible,
+.help-support-page a:focus-visible,
+.help-support-page summary:focus-visible,
+.trip-container button:focus-visible,
+.trip-container input:focus-visible,
+.trip-container select:focus-visible {
+  outline: 2px solid #8a967f;
+  outline-offset: 3px;
+}
+
+:root[data-theme="dark"] .my-trips-shell {
+  --journey-bg: #17251e;
+  --journey-paper: #1b2b21;
+  --journey-ink: #e5eee5;
+  --journey-muted: #a5b5a6;
+  --journey-sage: #a5c49b;
+  --journey-border: #405745;
+  background: var(--journey-bg);
+}
+
+:root[data-theme="dark"] .my-trips-shell .my-trips-background {
+  background: #17251e;
+}
+
+:root[data-theme="dark"] .my-trips-shell .my-trips-stats article {
+  background: transparent;
+}
+
+:root[data-theme="dark"] .my-trips-shell .my-trips-stats article:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+:root[data-theme="dark"] .my-trips-page .trip-card {
+  --card-paper: #1b2b21;
+  --card-ink: #e7eee5;
+  --card-muted: #a5b5a6;
+  --card-green: #a5c49b;
+  --card-border: #405745;
+}
+
+:root[data-theme="dark"] .my-trips-shell .modal-card {
+  --modal-ink: #e7eee5;
+  --modal-muted: #a5b5a6;
+  --modal-green: #a5c49b;
+  --modal-paper: #1b2b21;
+  --modal-border: #405745;
+}
+
+:root[data-theme="dark"] .settings-background {
+  background: #17251e;
+}
+
+:root[data-theme="dark"] .help-support-page .help-support-actions a {
+  color: #eee5de;
+}
+
+:root[data-theme="dark"] .help-support-page .help-support-actions,
+:root[data-theme="dark"] .help-support-page .help-support-actions a {
+  border-color: #463a33;
+}
+
+@media (max-width: 820px) {
+  .my-trips-page .my-trips-hero {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .my-trips-page .my-trips-hero-index {
+    flex: 0 1 auto;
+    width: 100%;
+    animation: my-trips-postcard-fade-in 850ms 180ms ease both;
+  }
+
+  .my-trips-page .my-trips-hero-index:hover {
+    transform: none;
+  }
+
+  .my-trips-page .my-trips-stats article {
+    padding: 17px 14px;
+  }
+}
+
+@media (max-width: 700px) {
+  .my-trips-page .trip-card-delete {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 430px) {
+  .settings-page {
+    width: calc(100% - 32px);
+  }
+
+  .settings-page .settings-panel {
+    padding: 22px 0;
+  }
+
+  .my-trips-page .my-trips-stats article {
+    padding: 16px 12px;
+  }
+}
+
+@media (max-width: 650px) {
+  .my-trips-page .my-trips-stats article {
+    min-height: 88px;
+  }
+
+  .my-trips-page .my-trips-stats article:nth-child(even) {
+    border-right: 0;
+  }
+
+  .my-trips-page .my-trips-stats article:nth-child(-n + 2) {
+    border-bottom: 1px solid var(--journey-border);
+  }
+}
+
+@keyframes my-trips-postcard-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .travel-navbar-shell.site-navbar *,
+  .my-trips-page *,
+  .settings-page *,
+  .help-support-page *,
+  .trip-container *,
+  .tm-ai-layout * {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

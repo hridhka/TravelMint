@@ -1,19 +1,46 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import api from "../api/api";
 import Navbar from "../components/Navbar";
 import AddExpenseModal from "../components/AddExpenseModal";
+import { DEFAULT_TRIP_HERO_IMAGE } from "../utils/destinationImages";
 
 import "./TripDetails.css";
 
+const isUnsplashImageUrl = (value) => {
+  try {
+    const url = new URL(value);
+    return (
+      url.protocol === "https:" && url.hostname === "images.unsplash.com"
+    );
+  } catch {
+    return false;
+  }
+};
+
+const isUnsplashPageUrl = (value) => {
+  try {
+    const url = new URL(value);
+    return (
+      url.protocol === "https:" &&
+      ["unsplash.com", "www.unsplash.com"].includes(url.hostname)
+    );
+  } catch {
+    return false;
+  }
+};
+
 function TripDetails() {
   const { id } = useParams();
-  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("expenses");
 
   const [expenses, setExpenses] = useState([]);
   const [summary, setSummary] = useState(null);
+  const [destinationPhoto, setDestinationPhoto] = useState(null);
+  const [activeHeroImage, setActiveHeroImage] = useState("");
+  const [incomingHeroImage, setIncomingHeroImage] = useState(null);
+  const [heroImageFading, setHeroImageFading] = useState(false);
   const [expenseSearch, setExpenseSearch] = useState("");
   const [expenseCategoryFilter, setExpenseCategoryFilter] = useState("all");
 
@@ -38,6 +65,54 @@ function TripDetails() {
   const [actionError, setActionError] = useState("");
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const destinationHeroImage =
+    destinationPhoto?.image || DEFAULT_TRIP_HERO_IMAGE;
+
+  useEffect(() => {
+    let cancelled = false;
+    let animationFrame;
+    let transitionTimer;
+
+    setIncomingHeroImage(null);
+    setHeroImageFading(false);
+
+    if (!destinationHeroImage) {
+      setActiveHeroImage("");
+      return undefined;
+    }
+
+    if (destinationHeroImage === activeHeroImage) return undefined;
+
+    const showImage = (imageUrl) => {
+      if (cancelled) return;
+
+      setIncomingHeroImage(imageUrl);
+      animationFrame = window.requestAnimationFrame(() => {
+        if (!cancelled) setHeroImageFading(true);
+      });
+      transitionTimer = window.setTimeout(() => {
+        if (cancelled) return;
+
+        setActiveHeroImage(imageUrl);
+        setIncomingHeroImage(null);
+        setHeroImageFading(false);
+      }, 450);
+    };
+
+    const image = new Image();
+    image.onload = () => showImage(destinationHeroImage);
+    image.onerror = () => {
+      console.error("TRIP HERO IMAGE LOAD ERROR:", destinationHeroImage);
+      setDestinationPhoto(null);
+    };
+    image.src = destinationHeroImage;
+
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(animationFrame);
+      window.clearTimeout(transitionTimer);
+    };
+  }, [activeHeroImage, destinationHeroImage]);
 
   /* =========================================
      FORMATTERS
@@ -136,6 +211,71 @@ function TripDetails() {
       active = false;
     };
   }, [id]);
+
+  useEffect(() => {
+    if (!summary) return undefined;
+
+    const controller = new AbortController();
+    let active = true;
+    setDestinationPhoto(null);
+
+    api
+      .get("/destinations/photo", {
+        params: {
+          landmark: summary.landmark || "",
+          city: summary.city || "",
+          destination:
+            summary.destination ||
+            summary.location ||
+            (!summary.city && !summary.landmark ? summary.title : "") ||
+            "",
+          location: summary.location || "",
+          country: summary.country || "",
+        },
+        signal: controller.signal,
+      })
+      .then(({ data }) => {
+        if (!active) return;
+
+        if (!data?.image) return;
+
+        if (
+          !isUnsplashImageUrl(data.image) ||
+          typeof data.photographer !== "string" ||
+          !data.photographer.trim() ||
+          !isUnsplashPageUrl(data.photoLink)
+        ) {
+          console.error("UNEXPECTED DESTINATION PHOTO RESPONSE:", data);
+          return;
+        }
+
+        setDestinationPhoto({
+          image: data.image,
+          photographer: data.photographer,
+          photographerUrl: isUnsplashPageUrl(data.photographerUrl)
+            ? data.photographerUrl
+            : "",
+          photoLink: data.photoLink,
+        });
+      })
+      .catch((error) => {
+        if (active && !controller.signal.aborted) {
+          console.error("COULD NOT LOAD DESTINATION PHOTO:", error);
+        }
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [
+    summary?.landmark,
+    summary?.city,
+    summary?.destination,
+    summary?.location,
+    summary?.country,
+    summary?.title,
+  ]);
 
   /* =========================================
      ADD EXPENSE
@@ -288,7 +428,7 @@ function TripDetails() {
 
   const spent = summary ? Number(summary.totalSpent) || 0 : 0;
   const budgetTotal = summary ? Number(summary.budget) || 0 : 0;
-  const remaining = summary ? Number(summary.remaining) || 0 : 0;
+  const remaining = budgetTotal > 0 ? budgetTotal - spent : null;
 
   const percentUsed =
     budgetTotal > 0 ? (spent / budgetTotal) * 100 : 0;
@@ -305,7 +445,7 @@ function TripDetails() {
     [expenses]
   );
 
-  const groupedExpenses = useMemo(() => {
+  const filteredExpenses = useMemo(() => {
     const search = expenseSearch.trim().toLowerCase();
     const filtered = expenses.filter((expense) => {
       const matchesSearch =
@@ -321,110 +461,20 @@ function TripDetails() {
       return matchesSearch && matchesCategory;
     });
 
-    const groups = filtered.reduce((result, expense) => {
-      const dateKey = expense.expense_date
-        ? String(expense.expense_date).split("T")[0]
-        : "undated";
-
-      if (!result[dateKey]) {
-        result[dateKey] = [];
-      }
-
-      result[dateKey].push(expense);
-      return result;
-    }, {});
-
-    return Object.entries(groups).sort(([dateA], [dateB]) => {
-      if (dateA === "undated") return 1;
-      if (dateB === "undated") return -1;
-      return dateB.localeCompare(dateA);
+    return filtered.sort((expenseA, expenseB) => {
+      const dateA = String(expenseA.expense_date || "").split("T")[0];
+      const dateB = String(expenseB.expense_date || "").split("T")[0];
+      if (dateA !== dateB) return dateB.localeCompare(dateA);
+      return String(expenseB.created_at || "").localeCompare(
+        String(expenseA.created_at || "")
+      );
     });
   }, [expenses, expenseSearch, expenseCategoryFilter]);
 
-  /* =========================================
-     CATEGORY ICONS
-  ========================================= */
-
-  const getCategoryIcon = (name) => {
-    const value = String(name || "").toLowerCase();
-
-    if (/food|dining|restaurant|cafe|drink/.test(value)) {
-      return "🍽";
-    }
-
-    if (/transport|flight|travel|taxi|train|bus/.test(value)) {
-      return "↗";
-    }
-
-    if (/hotel|stay|accommodation|lodging/.test(value)) {
-      return "⌂";
-    }
-
-    if (/shopping|souvenir|clothing/.test(value)) {
-      return "◇";
-    }
-
-    if (/activity|entertainment|museum|tour|ticket/.test(value)) {
-      return "✳";
-    }
-
-    if (/health|medical|pharmacy/.test(value)) {
-      return "＋";
-    }
-
-    return "•";
-  };
-
-  const destinationPhotos = [
-    {
-      keywords: ["rajasthan", "jaipur", "udaipur", "jodhpur"],
-      image:
-        "https://images.unsplash.com/photo-1599661046827-dacff0c0f09a?auto=format&fit=crop&w=2000&q=90",
-      stamp: "RAJASTHAN",
-    },
-    {
-      keywords: ["bali"],
-      image:
-        "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=2000&q=90",
-      stamp: "BALI",
-    },
-    {
-      keywords: ["japan", "tokyo", "kyoto"],
-      image:
-        "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=2000&q=90",
-      stamp: "JAPAN",
-    },
-    {
-      keywords: ["paris", "france"],
-      image:
-        "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=2000&q=90",
-      stamp: "FRANCE",
-    },
-    {
-      keywords: ["london"],
-      image:
-        "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=2000&q=90",
-      stamp: "LONDON",
-    },
-    {
-      keywords: ["manali", "himachal"],
-      image:
-        "https://images.unsplash.com/photo-1626621341517-bbf3d9990a23?auto=format&fit=crop&w=2000&q=90",
-      stamp: "HIMACHAL",
-    },
-  ];
-
-  const destinationKey = String(summary?.title || "").toLowerCase();
-
-  const destination = destinationPhotos.find((place) =>
-    place.keywords.some((keyword) => destinationKey.includes(keyword))
+  const filteredExpenseTotal = filteredExpenses.reduce(
+    (total, expense) => total + (Number(expense.amount) || 0),
+    0
   );
-
-  const heroImage =
-    destination?.image ||
-    "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=2000&q=90";
-
-  const destinationStamp = destination?.stamp || "YOUR JOURNEY";
 
   const tripDuration = (() => {
     if (!summary?.start_date || !summary?.end_date) return null;
@@ -440,8 +490,26 @@ function TripDetails() {
       return null;
     }
 
-    return Math.max(1, Math.round((end - start) / 86400000));
+    const duration = Math.round((end - start) / 86400000) + 1;
+    return duration > 0 ? duration : null;
   })();
+
+  const formatShortDate = (dateStr) => {
+    if (!dateStr) return "—";
+
+    const [year, month, day] = String(dateStr)
+      .split("T")[0]
+      .split("-")
+      .map(Number);
+    const parsed = new Date(year, month - 1, day);
+
+    return Number.isNaN(parsed.getTime())
+      ? "—"
+      : parsed.toLocaleDateString("en-IN", {
+          day: "numeric",
+          month: "short",
+        });
+  };
 
   const categoryBreakdown = useMemo(() => {
     const totals = expenses.reduce((result, expense) => {
@@ -461,25 +529,56 @@ function TripDetails() {
         name,
         value,
         percent: total > 0 ? (value / total) * 100 : 0,
-        color: [
-          "#315d43",
-          "#d2ae70",
-          "#91aa91",
-          "#c88d72",
-          "#9b9b79",
-        ][index % 5],
+        color: (() => {
+          const normalizedName = name.toLowerCase();
+          if (/accommod|hotel|stay|room/.test(normalizedName)) return "#788675";
+          if (/shop/.test(normalizedName)) return "#a88f64";
+          if (/food|dining|meal|cafe/.test(normalizedName)) return "#cdbb98";
+          if (/other|phone/.test(normalizedName)) return "#49362e";
+          return ["#788675", "#a79072", "#b0b8a4"][index % 3];
+        })(),
       }));
   }, [expenses]);
 
-  const dailyAvailable =
-    tripDuration > 0
-      ? Math.max(remaining, 0) / tripDuration
-      : 0;
+  const categoryGrandTotal = categoryBreakdown.reduce(
+    (total, item) => total + item.value,
+    0
+  );
+
+  const averageExpense =
+    expenses.length > 0 ? categoryGrandTotal / expenses.length : 0;
+
+  const largestExpense = expenses.reduce(
+    (largest, expense) =>
+      Number(expense.amount) > Number(largest?.amount || 0)
+        ? expense
+        : largest,
+    null
+  );
 
   const budgetPercent = Math.min(
     Math.max(percentUsed, 0),
     100
   );
+
+  const donutGradient =
+    categoryBreakdown.length > 0
+      ? `conic-gradient(${categoryBreakdown
+          .reduce(
+            (segments, item) => {
+              const end = segments.previous + item.percent;
+              segments.values.push(
+                `${item.color} ${segments.previous}% ${end}%`
+              );
+              segments.previous = end;
+              return segments;
+            },
+            { previous: 0, values: [] }
+          )
+          .values.join(", ")})`
+      : "conic-gradient(#e5d8d0 0% 100%)";
+
+  const selectWorkspace = (workspace) => setActiveTab(workspace);
 
   /* =========================================
      PAGE
@@ -524,175 +623,287 @@ function TripDetails() {
             </button>
           </section>
         ) : (
-          <>
-
-            {/* DESTINATION HERO */}
-
-
-            <section className="trip-hero trip-hero-map">
-              <div className="trip-map-heading">
-                <span className="trip-map-eyebrow">
-                  THE JOURNEY, IN DETAIL
-                </span>
-                <h1>{summary?.title || "Your next adventure"}</h1>
-                <p>
-                  {formatDate(summary?.start_date)}
-                  <span>—</span>
-                  {formatDate(summary?.end_date)}
-                  <span>·</span>
-                  {tripDuration || "—"} {tripDuration === 1 ? "Day" : "Days"}
-                </p>
-              </div>
-
-              <div className="trip-map-art" aria-hidden="true">
-                <svg viewBox="0 0 900 330" role="presentation">
-                  <defs>
-                    <linearGradient id="mapGround" x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0%" stopColor="#d9d4b5" />
-                      <stop offset="100%" stopColor="#a6b28d" />
-                    </linearGradient>
-                    <linearGradient id="mapMountain" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#f4eee0" />
-                      <stop offset="100%" stopColor="#82957b" />
-                    </linearGradient>
-                    <filter id="mapShadow" x="-30%" y="-30%" width="160%" height="180%">
-                      <feDropShadow
-                        dx="0"
-                        dy="13"
-                        stdDeviation="10"
-                        floodColor="#394b36"
-                        floodOpacity=".20"
-                      />
-                    </filter>
-                  </defs>
-
-                  <path
-                    d="M95 190 L455 42 L812 185 L448 315 Z"
-                    fill="url(#mapGround)"
-                    stroke="#9ca88b"
-                    strokeWidth="3"
-                    filter="url(#mapShadow)"
-                  />
-                  <path d="M95 190 L95 207 L448 330 L448 315 Z" fill="#89977c" />
-                  <path d="M448 315 L812 185 L812 202 L448 330 Z" fill="#75876d" />
-                  <path
-                    d="M145 190 L260 112 L360 177 L470 92 L590 174 L720 123 L780 185 L450 292 Z"
-                    fill="#78916f"
-                  />
-                  <path
-                    d="M165 190 L290 126 L375 182 L485 108 L590 182 L710 142 L760 188 L450 278 Z"
-                    fill="#a8b58a"
-                  />
-                  <path d="M205 169 L310 55 L390 165 Z" fill="#7e8f80" />
-                  <path
-                    d="M270 100 L310 55 L340 101 L315 91 L300 109 Z"
-                    fill="url(#mapMountain)"
-                  />
-                  <path d="M350 170 L470 34 L565 166 Z" fill="#748a7c" />
-                  <path
-                    d="M425 86 L470 34 L512 91 L478 77 L458 100 Z"
-                    fill="url(#mapMountain)"
-                  />
-                  <path d="M510 166 L605 72 L690 175 Z" fill="#8b9c85" />
-                  <path
-                    d="M573 105 L605 72 L639 111 L608 99 L590 119 Z"
-                    fill="#f3eee1"
-                  />
-
-                  <g fill="#456a4d">
-                    <path d="M175 198 l12 -27 12 27z M195 211 l13 -29 13 29z M230 216 l12 -25 12 25z" />
-                    <path d="M610 212 l13 -29 13 29z M638 204 l12 -25 12 25z M690 209 l13 -28 13 28z" />
-                    <path d="M355 235 l12 -26 12 26z M385 249 l12 -27 12 27z M530 245 l12 -27 12 27z" />
-                  </g>
-
-                  <path
-                    d="M225 205 C270 166 310 222 355 180 S440 130 475 174 S560 213 603 165 S680 151 717 180"
-                    fill="none"
-                    stroke="#f6e5b2"
-                    strokeWidth="6"
-                    strokeLinecap="round"
-                    strokeDasharray="2 1"
-                  />
-                  <path
-                    d="M225 205 C270 166 310 222 355 180 S440 130 475 174 S560 213 603 165 S680 151 717 180"
-                    fill="none"
-                    stroke="#fff9e9"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                  />
-
-                  <g fill="#f8f0d9" stroke="#6e8065" strokeWidth="3">
-                    <circle cx="225" cy="205" r="9" />
-                    <circle cx="475" cy="174" r="9" />
-                    <circle cx="603" cy="165" r="9" />
-                    <circle cx="717" cy="180" r="9" />
-                  </g>
-                  <g fill="#31583f">
-                    <circle cx="225" cy="205" r="3" />
-                    <circle cx="475" cy="174" r="3" />
-                    <circle cx="603" cy="165" r="3" />
-                    <circle cx="717" cy="180" r="3" />
-                  </g>
-                </svg>
-              </div>
-              <span className="trip-map-stamp">T · M<br />TRAVEL JOURNAL</span>
-            </section>
-
-            {/* TRIP SECTION NAVIGATION */}
-
-            <nav className="trip-tabs" aria-label="Trip sections">
-              {[
-                { id: "expenses", label: "Expenses", icon: "▧" },
-                { id: "itinerary", label: "Itinerary", icon: "▦" },
-                { id: "notes", label: "Notes", icon: "▤" },
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  className={`trip-tab ${
-                    activeTab === tab.id ? "active" : ""
+          <div className="trip-reference-page">
+            <header
+              className={
+                activeHeroImage
+                  ? "trip-welcome-hero"
+                  : "trip-welcome-hero trip-welcome-hero-no-photo"
+              }
+            >
+              <div
+                className="trip-hero-background"
+                style={{
+                  backgroundImage: activeHeroImage
+                    ? `url("${activeHeroImage}")`
+                    : "none",
+                }}
+                aria-hidden="true"
+              />
+              {incomingHeroImage && (
+                <div
+                  className={`trip-hero-background trip-hero-background-next ${
+                    heroImageFading ? "is-visible" : ""
                   }`}
-                  onClick={() => setActiveTab(tab.id)}
-                  aria-current={activeTab === tab.id ? "page" : undefined}
-                >
-                  <span aria-hidden="true">{tab.icon}</span>
-                  {tab.label}
-                </button>
-              ))}
-            </nav>
+                  style={{ backgroundImage: `url("${incomingHeroImage}")` }}
+                  aria-hidden="true"
+                />
+              )}
 
-            {/* ITINERARY PLACEHOLDER */}
+              <div className="trip-hero-top">
+                <span className="trip-hero-brand">
+                  <span className="trip-hero-brand-mark">✦</span>
+                  YOUR TRAVEL SPACE
+                </span>
 
+                <nav className="trip-hero-nav" aria-label="Trip workspaces">
+                  {[
+                    { id: "expenses", label: "Expenses" },
+                    { id: "itinerary", label: "Itinerary" },
+                    { id: "notes", label: "Notes" },
+                  ].map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      className={activeTab === tab.id ? "active" : ""}
+                      onClick={() => selectWorkspace(tab.id)}
+                      aria-pressed={activeTab === tab.id}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </nav>
+              </div>
+
+              <div className="trip-hero-content">
+                <div className="trip-hero-welcome">
+                  <span className="trip-hero-eyebrow">
+                    YOUR NEXT CHAPTER STARTS HERE
+                  </span>
+
+                  <h1>
+                    Welcome to <em>{summary?.title || "your journey"}.</em>
+                  </h1>
+
+                  <p className="trip-hero-description">
+                    Make every moment count. Keep your plans, spending
+                    and memories together in one place.
+                  </p>
+
+                  <div className="trip-hero-dates">
+                    <span>{formatDate(summary?.start_date)}</span>
+                    <span aria-hidden="true">—</span>
+                    <span>{formatDate(summary?.end_date)}</span>
+                    <span className="trip-hero-duration">
+                      {tripDuration || "—"} days
+                    </span>
+                  </div>
+
+                  <div className="trip-hero-buttons">
+                    <button
+                      type="button"
+                      className="trip-hero-primary"
+                      onClick={() => {
+                        setActionError("");
+                        setOpenExpenseModal(true);
+                      }}
+                    >
+                      ＋ Add expense
+                    </button>
+
+                    <button
+                      type="button"
+                      className="trip-hero-secondary"
+                      onClick={() => selectWorkspace("itinerary")}
+                    >
+                      Explore itinerary <span aria-hidden="true">↗</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="trip-hero-glass-card finance-card-content">
+                  <span className="finance-eyebrow">YOUR TRIP FINANCES</span>
+
+                  <h2>{summary?.title || "Your trip"}</h2>
+
+                  <div className="finance-total">
+                    <strong>{formatMoney(spent)}</strong>
+                    <span>Total spending</span>
+                  </div>
+
+                  <div className="finance-budget">
+                    <div className="finance-budget-total">
+                      <span>Total trip budget</span>
+                      <strong>{formatMoney(budgetTotal)}</strong>
+                    </div>
+
+                    <div
+                      className="finance-progress"
+                      role="progressbar"
+                      aria-label="Trip budget used"
+                      aria-valuemin="0"
+                      aria-valuemax="100"
+                      aria-valuenow={Math.round(budgetPercent)}
+                    >
+                      <div
+                        className="finance-progress-fill"
+                        style={{ width: `${budgetPercent}%` }}
+                      />
+                    </div>
+
+                    <div className="finance-bottom">
+                      <div>
+                        <span>Budget used</span>
+                        <strong>
+                          {budgetTotal > 0
+                            ? `${Math.round(percentUsed)}%`
+                            : "—"}
+                        </strong>
+                      </div>
+
+                      <div>
+                        <span>{overBudget ? "Over budget by" : "Remaining"}</span>
+                        <strong>
+                          {remaining === null
+                            ? "—"
+                            : formatMoney(Math.abs(remaining))}
+                        </strong>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="trip-hero-footer">
+                <span>TRAVELMINT · TRAVEL WELL, SPEND THOUGHTFULLY.</span>
+                <span className="trip-hero-footer-meta">
+                  <span>{expenses.length} EXPENSES RECORDED</span>
+                  {destinationPhoto && (
+                    <span className="trip-hero-photo-credit">
+                      Photo by{" "}
+                      {destinationPhoto.photographerUrl ? (
+                        <a
+                          href={destinationPhoto.photographerUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {destinationPhoto.photographer}
+                        </a>
+                      ) : (
+                        destinationPhoto.photographer
+                      )}{" "}
+                      on{" "}
+                      <a
+                        href={destinationPhoto.photoLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Unsplash
+                      </a>
+                    </span>
+                  )}
+                </span>
+              </div>
+            </header>
+
+            {/* ITINERARY SECTION */}
             {activeTab === "itinerary" && (
-              <section className="trip-feature-placeholder">
-                <span className="section-eyebrow">YOUR TRAVEL PLAN</span>
-                <h2>Your itinerary starts here.</h2>
-                <p>
-                  Your day-by-day travel plan will live here when itinerary
-                  management is added to TravelMint.
-                </p>
+              <section
+                className="journal-feature itinerary-feature"
+                id="trip-panel-itinerary"
+                aria-labelledby="itinerary-heading"
+              >
+                <div className="feature-heading">
+                  <div>
+                    <span className="section-eyebrow">THE DAYS AHEAD</span>
+                    <h2 id="itinerary-heading">Your journey, day by day.</h2>
+                    <p>A space for all the places waiting to be discovered.</p>
+                  </div>
+                  <span className="feature-index">01 / ITINERARY</span>
+                </div>
+
+                <div className="itinerary-empty-layout">
+                  <div className="itinerary-empty-art">
+                    <span className="itinerary-art-icon">✳</span>
+                    <span className="itinerary-art-line" />
+                    <span className="itinerary-art-caption">
+                      THE ART OF EXPLORING
+                    </span>
+                  </div>
+
+                  <div className="itinerary-empty-copy">
+                    <span className="feature-small-label">YOUR NEXT CHAPTER</span>
+                    <h3>Itinerary planning is not available yet.</h3>
+                    <p>
+                      There is no itinerary data or planning feature for this
+                      trip yet. No activities have been added.
+                    </p>
+                    <span className="feature-coming-soon">
+                      ITINERARY WORKSPACE · NOT AVAILABLE
+                    </span>
+                  </div>
+                </div>
               </section>
             )}
 
-            {/* NOTES PLACEHOLDER */}
-
+            {/* NOTES SECTION */}
             {activeTab === "notes" && (
-              <section className="trip-feature-placeholder">
-                <span className="section-eyebrow">YOUR TRAVEL JOURNAL</span>
-                <h2>Keep a note of the little things.</h2>
-                <p>
-                  Travel notes, reminders and saved details will have their
-                  own space here when notes functionality is added.
-                </p>
+              <section
+                className="journal-feature notes-feature"
+                id="trip-panel-notes"
+                aria-labelledby="notes-heading"
+              >
+                <div className="feature-heading">
+                  <div>
+                    <span className="section-eyebrow">YOUR TRAVEL JOURNAL</span>
+                    <h2 id="notes-heading">Collect the little moments.</h2>
+                    <p>Some memories deserve more than a photograph.</p>
+                  </div>
+                  <span className="feature-index">02 / JOURNAL</span>
+                </div>
+
+                <div className="notes-paper">
+                  <div className="notes-paper-top">
+                    <span>T · M</span>
+                    <span>A PAGE FOR YOUR JOURNEY</span>
+                  </div>
+
+                  <div className="notes-paper-content">
+                    <span className="notes-quote-mark">“</span>
+                    <h3>Travel notes are not available yet.</h3>
+                    <p>
+                      Notes cannot be saved for this trip yet, so there is no
+                      writing surface to store your memories.
+                    </p>
+                    <span className="notes-signature">
+                      No notes have been added.
+                    </span>
+                    <span className="feature-coming-soon">
+                      NOTES WORKSPACE · NOT AVAILABLE
+                    </span>
+                  </div>
+
+                  <div className="notes-paper-footer">
+                    <span>TRAVELMINT · TRAVEL JOURNAL</span>
+                    <span>EST. FOR THE JOURNEY</span>
+                  </div>
+                </div>
               </section>
             )}
 
             {activeTab === "expenses" && (
-              <section className="expenses-page-layout">
+              <section
+                className="expenses-page-layout trip-expenses-layout"
+                id="trip-panel-expenses"
+                aria-labelledby="expenses-heading"
+              >
                 <div className="ledger-panel">
             {/* ACTION ERRORS */}
 
-            {actionError && !openExpenseModal && (
+            {actionError &&
+              !openExpenseModal &&
+              editingId === null &&
+              deleteId === null && (
               <div className="trip-action-error" role="alert">
                 <span>{actionError}</span>
 
@@ -709,27 +920,13 @@ function TripDetails() {
             {/* TRANSACTION LIST */}
 
             <section className="expenses-section">
-              <div className="ledger-heading">
+              <div className="trip-expense-ledger-heading">
                 <div>
-                  <span className="ledger-eyebrow">YOUR TRAVEL RECORD</span>
-                  <h2>Trip Ledger</h2>
-                  <p>Every little detail, accounted for.</p>
+                  <h2 id="expenses-heading">Recent transactions</h2>
+                  <p>Your latest trip expenses</p>
                 </div>
 
-                <button
-                  type="button"
-                  className="toolbar-add-btn"
-                  onClick={() => {
-                    setActionError("");
-                    setOpenExpenseModal(true);
-                  }}
-                >
-                  <span aria-hidden="true">＋</span>
-                  Add Expense
-                </button>
-              </div>
-
-              <div className="ledger-toolbar">
+                <div className="trip-expense-filters">
                   <div className="expense-search">
                     <svg
                       width="18"
@@ -770,444 +967,433 @@ function TripDetails() {
                       </option>
                     ))}
                   </select>
-
-                  <span className="expense-count">
-                    {groupedExpenses.reduce(
-                      (total, [, dateExpenses]) =>
-                        total + dateExpenses.length,
-                      0
-                    )}{" "}
-                    entries
-                  </span>
+                </div>
               </div>
 
               <div className="ledger-transactions">
-              {expenses.length === 0 ? (
-                <div className="expense-empty">
-                  <span className="empty-symbol" aria-hidden="true">
-                    ＋
-                  </span>
-
-                  <h4>A fresh page.</h4>
-
-                  <p>
-                    Your trip has no expenses yet. Add your first one to
-                    start tracking your travel budget.
-                  </p>
-
-                  <button
-                    type="button"
-                    className="empty-add-btn"
-                    onClick={() => {
-                      setActionError("");
-                      setOpenExpenseModal(true);
-                    }}
-                  >
-                    Add your first expense
-                    <span aria-hidden="true">→</span>
-                  </button>
-                </div>
-              ) : (
-                <div className="expense-timeline">
-                  {groupedExpenses.length === 0 ? (
-                    <p className="expense-no-results">
-                      No expenses match your search or selected category.
+                {expenses.length === 0 ? (
+                  <div className="expense-empty">
+                    <span className="empty-symbol" aria-hidden="true">
+                      ＋
+                    </span>
+                    <h4>A fresh page.</h4>
+                    <p>
+                      Your trip has no expenses yet. Add your first one
+                      to start tracking your travel budget.
                     </p>
-                  ) : (
-                    groupedExpenses.map(([dateKey, dateExpenses]) => (
-                      <div className="expense-date-group" key={dateKey}>
-                        <div className="expense-date-marker">
-                          <span className="expense-date-pill">
-                            {dateKey === "undated"
-                              ? "No date"
-                              : new Date(
-                                  `${dateKey}T00:00:00`
-                                ).toLocaleDateString("en-IN", {
-                                  day: "numeric",
-                                  month: "short",
-                                })}
-                          </span>
-                          <span className="expense-timeline-dot" />
-                        </div>
+                    <button
+                      type="button"
+                      className="empty-add-btn"
+                      onClick={() => {
+                        setActionError("");
+                        setOpenExpenseModal(true);
+                      }}
+                    >
+                      Add your first expense →
+                    </button>
+                  </div>
+                ) : filteredExpenses.length === 0 ? (
+                  <p className="expense-no-results">
+                    No expenses match your search or selected category.
+                  </p>
+                ) : (
+                  <div className="expense-activity-list">
+                    {filteredExpenses.map((expense) => {
+                      const expenseCategory = (
+                        expense.category || "Other"
+                      ).toLowerCase();
 
-                        <div className="expense-date-items">
-                          {dateExpenses.map((expense) => (
-                            <article
-                              className="expense-card"
-                              key={expense.id}
-                            >
-                      {editingId === expense.id ? (
-                        <form className="edit-box" onSubmit={saveEdit}>
-                          <div className="edit-modal-header">
-                            <div className="edit-modal-heading">
-                              <div className="edit-modal-icon">
-                                <span aria-hidden="true">✎</span>
-                              </div>
+                      const expenseIcon = /shop/.test(expenseCategory)
+                        ? "shopping"
+                        : /transport|travel|fuel/.test(expenseCategory)
+                          ? "transport"
+                          : /food|dining|meal|cafe/.test(expenseCategory)
+                            ? "food"
+                            : "other";
 
-                              <div>
-                                <span className="edit-modal-eyebrow">
-                                  YOUR TRAVEL JOURNAL
-                                </span>
-                                <h2>Edit Transaction</h2>
-                                <p>Make changes to your travel expense.</p>
-                              </div>
-                            </div>
-
-                            <button
-                              type="button"
-                              className="edit-close"
-                              onClick={cancelEdit}
-                              aria-label="Cancel editing"
-                              disabled={saving}
-                            >
-                              ×
-                            </button>
-                          </div>
-
-                          <div className="edit-grid">
-                            <label>
-                              <span>Amount (₹)</span>
-                              <input
-                                type="number"
-                                min="1"
-                                step="0.01"
-                                required
-                                placeholder="Enter amount"
-                                value={editData.amount}
-                                onChange={(event) =>
-                                  setEditData({
-                                    ...editData,
-                                    amount: event.target.value,
-                                  })
-                                }
-                              />
-                            </label>
-
-                            <label>
-                              <span>Category</span>
-                              <input
-                                required
-                                maxLength={60}
-                                placeholder="e.g. Food, Transport"
-                                value={editData.category}
-                                onChange={(event) =>
-                                  setEditData({
-                                    ...editData,
-                                    category: event.target.value,
-                                  })
-                                }
-                              />
-                            </label>
-
-                            <label className="edit-description">
-                              <span>Description</span>
-                              <input
-                                maxLength={200}
-                                placeholder="Add a note about this expense"
-                                value={editData.description}
-                                onChange={(event) =>
-                                  setEditData({
-                                    ...editData,
-                                    description: event.target.value,
-                                  })
-                                }
-                              />
-                            </label>
-
-                            <label>
-                              <span>Date</span>
-                              <input
-                                type="date"
-                                required
-                                value={editData.expense_date}
-                                onChange={(event) =>
-                                  setEditData({
-                                    ...editData,
-                                    expense_date: event.target.value,
-                                  })
-                                }
-                              />
-                            </label>
-                          </div>
-
-                          <div className="edit-modal-footer">
-                            <span className="edit-secure-note">
-                              ✦ Your journey, your records.
-                            </span>
-
-                            <div className="edit-actions">
-                              <button
-                                type="button"
-                                className="cancel-btn"
-                                onClick={cancelEdit}
-                                disabled={saving}
-                              >
-                                Cancel
-                              </button>
-
-                              <button
-                                type="submit"
-                                className="save-btn"
-                                disabled={saving}
-                              >
-                                {saving ? "Saving…" : "Save Changes"}
-                                {!saving}
-                              </button>
-                            </div>
-                          </div>
-                        </form>
-                      ) : (
-                        <>
-                          <div className="expense-left">
+                      return (
+                        <div className="expense-activity-item" key={expense.id}>
+                          <div className="expense-activity-row">
                             <div
-                              className="expense-icon"
-                              aria-hidden="true"
+                              className={`expense-activity-icon ${expenseIcon}`}
                             >
-                              {getCategoryIcon(expense.category)}
+                              {expenseIcon === "shopping" && (
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                  <path d="M5 8h14l1 12H4L5 8Z" />
+                                  <path d="M9 9V6a3 3 0 0 1 6 0v3" />
+                                </svg>
+                              )}
+
+                              {expenseIcon === "transport" && (
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                  <path d="m5 11 2-5h10l2 5" />
+                                  <path d="M4 11h16v8H4z" />
+                                  <path d="M7 19v2m10-2v2M7 15h.01M17 15h.01" />
+                                </svg>
+                              )}
+
+                              {expenseIcon === "food" && (
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                  <path d="M7 3v7m-3-7v4a3 3 0 0 0 6 0V3M7 10v11" />
+                                  <path d="M17 3v18m0-18c-3 3-3 8 0 10" />
+                                </svg>
+                              )}
+
+                              {expenseIcon === "other" && (
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                  <rect
+                                    x="4"
+                                    y="4"
+                                    width="16"
+                                    height="16"
+                                    rx="3"
+                                  />
+                                  <path d="M8 9h8M8 13h8M8 17h5" />
+                                </svg>
+                              )}
                             </div>
 
-                            <div className="expense-description">
+                            <div className="expense-activity-description">
                               <strong>
-                                {expense.description || expense.category}
+                                {expense.description ||
+                                  expense.category ||
+                                  "Expense"}
                               </strong>
-
-                              <p className="expense-meta">
-                                <span>
-                                  {formatDate(expense.expense_date)}
-                                </span>
-
-                                <span className="meta-dot">·</span>
-
-                                <span>
-                                  {expense.category || "Other"}
-                                </span>
-                              </p>
+                              <span>{expense.category || "Other"}</span>
                             </div>
-                          </div>
 
-                          <div className="expense-right">
-                            <strong className="expense-amount">
+                            <time className="expense-activity-date">
+                              {formatDate(expense.expense_date)}
+                            </time>
+
+                            <strong className="expense-activity-amount">
                               {formatMoney(expense.amount)}
                             </strong>
 
-                            <div className="action-btns">
-                              <button
-                                type="button"
-                                className="edit-btn"
-                                onClick={() => startEdit(expense)}
-                                aria-label={`Edit expense ${
-                                  expense.description || expense.category
-                                }`}
-                                title="Edit expense"
-                              >
-                                <svg
-                                  viewBox="0 0 24 24"
-                                  width="16"
-                                  height="16"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  strokeWidth="1.7"
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  aria-hidden="true"
-                                >
-                                  <path d="m14 5 5 5" />
-                                  <path d="M4 20l4.5-1 10.7-10.7a2.1 2.1 0 0 0-3-3L5.5 16 4 20Z" />
+                            <details className="expense-action-menu">
+                              <summary aria-label="Expense actions">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                  <circle cx="5" cy="12" r="1.5" />
+                                  <circle cx="12" cy="12" r="1.5" />
+                                  <circle cx="19" cy="12" r="1.5" />
                                 </svg>
-                              </button>
+                              </summary>
 
-                              {deleteId === expense.id ? (
-                                <div className="delete-confirm">
-                                  <span>Delete?</span>
-
-                                  <button
-                                    type="button"
-                                    className="confirm-btn"
-                                    onClick={() =>
-                                      deleteExpense(expense.id)
-                                    }
-                                    disabled={deleting}
-                                    aria-label={
-                                      deleting
-                                        ? "Deleting expense"
-                                        : "Confirm delete expense"
-                                    }
-                                    title="Confirm delete"
-                                  >
-                                    {deleting ? (
-                                      "…"
-                                    ) : (
-                                      <svg
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        strokeWidth="2"
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        aria-hidden="true"
-                                      >
-                                        <path d="m5 12 4 4L19 6" />
-                                      </svg>
-                                    )}
-                                  </button>
-
-                                  <button
-                                    type="button"
-                                    className="cancel-btn"
-                                    onClick={() => setDeleteId(null)}
-                                    disabled={deleting}
-                                    aria-label="Cancel deletion"
-                                    title="Cancel deletion"
-                                  >
-                                    <svg
-                                      viewBox="0 0 24 24"
-                                      fill="none"
-                                      stroke="currentColor"
-                                      strokeWidth="2"
-                                      strokeLinecap="round"
-                                      aria-hidden="true"
-                                    >
-                                      <path d="m6 6 12 12M18 6 6 18" />
-                                    </svg>
-                                  </button>
-                                </div>
-                              ) : (
+                              <div className="expense-action-dropdown">
                                 <button
                                   type="button"
-                                  className="delete-btn"
-                                  onClick={() => {
+                                  onClick={(event) => {
+                                    startEdit(expense);
+                                    event.currentTarget
+                                      .closest("details")
+                                      ?.removeAttribute("open");
+                                  }}
+                                >
+                                  <span>✎</span>
+                                  Edit expense
+                                </button>
+
+                                <button
+                                  type="button"
+                                  className="expense-delete-option"
+                                  onClick={(event) => {
                                     setDeleteId(expense.id);
                                     setActionError("");
+                                    event.currentTarget
+                                      .closest("details")
+                                      ?.removeAttribute("open");
                                   }}
-                                  aria-label={`Delete expense ${
-                                    expense.description || expense.category
-                                  }`}
-                                  title="Delete expense"
                                 >
-                                  <svg
-                                    viewBox="0 0 24 24"
-                                    width="16"
-                                    height="16"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth="1.7"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    aria-hidden="true"
-                                  >
-                                    <path d="M3 6h18" />
-                                    <path d="M8 6V4h8v2" />
-                                    <path d="m19 6-1 14H6L5 6" />
-                                    <path d="M10 11v5M14 11v5" />
-                                  </svg>
+                                  <span>⌫</span>
+                                  Delete expense
                                 </button>
-                              )}
-                            </div>
+                              </div>
+                            </details>
                           </div>
-                        </>
-                      )}
-                            </article>
-                          ))}
                         </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {editingId !== null && (
+                  <div
+                    className="expense-modal-overlay"
+                    onMouseDown={(event) => {
+                      if (event.target === event.currentTarget && !saving) {
+                        cancelEdit();
+                      }
+                    }}
+                  >
+                    <form
+                      className="expense-modal"
+                      onSubmit={saveEdit}
+                      role="dialog"
+                      aria-modal="true"
+                      aria-labelledby="edit-expense-title"
+                    >
+                      <div className="expense-modal-heading">
+                        <div>
+                          <span>YOUR TRAVEL JOURNAL</span>
+                          <h2 id="edit-expense-title">Edit transaction</h2>
+                          <p>Update the details of this expense.</p>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={cancelEdit}
+                          disabled={saving}
+                          aria-label="Close"
+                        >
+                          ×
+                        </button>
                       </div>
-                    ))
-                  )}
-                </div>
-              )}
+
+                      <div className="edit-grid">
+                        <label>
+                          <span>Amount (₹)</span>
+                          <input
+                            type="number"
+                            min="1"
+                            step="0.01"
+                            required
+                            value={editData.amount}
+                            onChange={(event) =>
+                              setEditData({
+                                ...editData,
+                                amount: event.target.value,
+                              })
+                            }
+                          />
+                        </label>
+
+                        <label>
+                          <span>Category</span>
+                          <input
+                            required
+                            value={editData.category}
+                            onChange={(event) =>
+                              setEditData({
+                                ...editData,
+                                category: event.target.value,
+                              })
+                            }
+                          />
+                        </label>
+
+                        <label className="edit-description">
+                          <span>Description</span>
+                          <input
+                            value={editData.description}
+                            onChange={(event) =>
+                              setEditData({
+                                ...editData,
+                                description: event.target.value,
+                              })
+                            }
+                          />
+                        </label>
+
+                        <label>
+                          <span>Date</span>
+                          <input
+                            type="date"
+                            required
+                            value={editData.expense_date}
+                            onChange={(event) =>
+                              setEditData({
+                                ...editData,
+                                expense_date: event.target.value,
+                              })
+                            }
+                          />
+                        </label>
+                      </div>
+
+                      {actionError && (
+                        <p className="expense-modal-error" role="alert">
+                          {actionError}
+                        </p>
+                      )}
+
+                      <div className="expense-modal-actions">
+                        <button
+                          type="button"
+                          className="cancel-btn"
+                          onClick={cancelEdit}
+                          disabled={saving}
+                        >
+                          Cancel
+                        </button>
+
+                        <button
+                          type="submit"
+                          className="save-btn"
+                          disabled={saving}
+                        >
+                          {saving ? "Saving..." : "Save changes"}
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+                )}
+
+                {deleteId !== null && (
+                  <div
+                    className="expense-modal-overlay"
+                    onMouseDown={(event) => {
+                      if (event.target === event.currentTarget && !deleting) {
+                        setDeleteId(null);
+                      }
+                    }}
+                  >
+                    <div
+                      className="expense-delete-modal"
+                      role="dialog"
+                      aria-modal="true"
+                      aria-labelledby="delete-expense-title"
+                    >
+                      <div className="expense-delete-icon">
+                        <span aria-hidden="true">⌫</span>
+                      </div>
+
+                      <h2 id="delete-expense-title">Delete this expense?</h2>
+
+                      <p>
+                        This expense will be permanently removed from your
+                        travel records. This action cannot be undone.
+                      </p>
+
+                      {actionError && (
+                        <p className="expense-modal-error" role="alert">
+                          {actionError}
+                        </p>
+                      )}
+
+                      <div className="expense-modal-actions">
+                        <button
+                          type="button"
+                          className="cancel-btn"
+                          onClick={() => setDeleteId(null)}
+                          disabled={deleting}
+                        >
+                          Keep expense
+                        </button>
+
+                        <button
+                          type="button"
+                          className="expense-delete-confirm-btn"
+                          onClick={() => deleteExpense(deleteId)}
+                          disabled={deleting}
+                        >
+                          {deleting ? "Deleting..." : "Delete expense"}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {expenses.length > 0 && (
+                  <div className="expense-activity-footer">
+                    <span>
+                      Showing {filteredExpenses.length} of {expenses.length}{" "}
+                      expenses
+                    </span>
+                    <strong>
+                      Total · {formatMoney(filteredExpenseTotal)}
+                    </strong>
+                  </div>
+                )}
               </div>
             </section>
                 </div>
 
-                <aside className="expense-insights-panel">
-                  <div className="insights-heading">
-                    <span className="ledger-eyebrow">YOUR TRIP FINANCES</span>
-                    <h3>Budget Overview</h3>
-                  </div>
+                <section
+                  className="category-insights-card"
+                  aria-labelledby="category-insights-heading"
+                >
+                  <h2 id="category-insights-heading">Spending by category</h2>
 
-                  <div
-                    className="insights-donut"
-                    style={{
-                      background: `conic-gradient(
-                        #4c8c68 0% ${budgetPercent}%,
-                        #e9e3d2 ${budgetPercent}% 100%
-                      )`
-                    }}
-                  >
-                    <div className="insights-donut-inner">
-                      <strong>{formatMoney(spent)}</strong>
-                      <span>spent</span>
-                      <small>of {formatMoney(budgetTotal)} budget</small>
-                      <b>{budgetTotal > 0 ? `${Math.round(percentUsed)}%` : "—"}</b>
-                    </div>
-                  </div>
-
-                  <div className="insights-stat-grid">
-                    <div className="insights-stat">
-                      <span>Available / day</span>
-                      <strong>{tripDuration ? formatMoney(dailyAvailable) : "—"}</strong>
-                      <small>Based on trip duration</small>
-                    </div>
-
-                    <div className="insights-stat">
-                      <span>Remaining budget</span>
-                      <strong className={overBudget ? "over-budget-text" : ""}>
-                        {formatMoney(Math.abs(remaining))}
-                      </strong>
-                      <small>{overBudget ? "Over budget" : "Still available"}</small>
-                    </div>
-                  </div>
-
-                  <div className="insights-category">
-                    <div className="insights-category-heading">
-                      <h4>Spend by Category</h4>
-                      <span>{categoryBreakdown.length} categories</span>
-                    </div>
-
-                    {categoryBreakdown.length > 0 ? (
-                      <div className="category-bars">
-                        {categoryBreakdown.map((item) => (
-                          <div className="category-bar-row" key={item.name}>
-                            <div className="category-bar-label">
-                              <span>
-                                <i style={{ background: item.color }} />
-                                {item.name}
-                              </span>
-                              <strong>{Math.round(item.percent)}%</strong>
-                            </div>
-                            <div className="category-bar-track">
-                              <span
-                                style={{
-                                  width: `${item.percent}%`,
-                                  background: item.color
-                                }}
-                              />
-                            </div>
-                          </div>
-                        ))}
+                  <div className="category-insights-main">
+                    <div
+                      className="category-donut"
+                      style={{ background: donutGradient }}
+                      role="img"
+                      aria-label="Expense distribution by category"
+                    >
+                      <div className="category-donut-center">
+                        <strong>{categoryBreakdown.length}</strong>
+                        <span>Categories</span>
                       </div>
-                    ) : (
-                      <p className="category-empty">
-                        Your category breakdown will appear here when you add expenses.
-                      </p>
-                    )}
-                  </div>
+                    </div>
 
-                  <div className={`insights-budget-note ${overBudget ? "is-over" : ""}`}>
-                    <span>{overBudget ? "!" : "✦"}</span>
-                    <div>
-                      <strong>
-                        {overBudget ? "Budget exceeded" : "Travel within your means"}
-                      </strong>
-                      <p>
-                        {budgetTotal <= 0
-                          ? "Set a trip budget to start tracking your spending."
-                          : overBudget
-                            ? "Your spending has passed the planned trip budget."
-                            : `${formatMoney(Math.max(remaining, 0))} is still available for your journey.`}
-                      </p>
+                    <div className="category-insights-list">
+                      {categoryBreakdown.length > 0 ? (
+                        categoryBreakdown.map((item) => {
+                          const share =
+                            categoryGrandTotal > 0
+                              ? (item.value / categoryGrandTotal) * 100
+                              : 0;
+
+                          return (
+                            <div
+                              className="category-insight-row"
+                              key={item.name}
+                            >
+                              <div className="category-insight-heading">
+                                <span className="category-insight-name">
+                                  {item.name}
+                                </span>
+
+                                <span className="category-insight-values">
+                                  <span>{Math.round(share)}%</span>
+                                  <span>{formatMoney(item.value)}</span>
+                                </span>
+                              </div>
+
+                              <div className="category-insight-track">
+                                <div
+                                  className="category-insight-fill"
+                                  style={{
+                                    width: `${share}%`,
+                                    background: item.color,
+                                  }}
+                                />
+                              </div>
+                            </div>
+                          );
+                        })
+                      ) : (
+                        <p className="trip-category-empty">
+                          Category totals will appear when expenses are
+                          recorded.
+                        </p>
+                      )}
                     </div>
                   </div>
-                </aside>
+
+                  <div className="category-insights-footer">
+                    <div className="category-insight-stat">
+                      <span>Average expense</span>
+                      <strong>{formatMoney(averageExpense)}</strong>
+                      <small>Per transaction</small>
+                    </div>
+
+                    <div className="category-insight-stat">
+                      <span>Largest expense</span>
+                      <strong>
+                        {largestExpense
+                          ? formatMoney(largestExpense.amount)
+                          : formatMoney(0)}
+                      </strong>
+                      <small>
+                        {largestExpense?.description ||
+                          largestExpense?.category ||
+                          "No expenses yet"}
+                      </small>
+                    </div>
+                  </div>
+                </section>
               </section>
             )}
 
@@ -1217,7 +1403,7 @@ function TripDetails() {
               <span>TRAVELMINT</span>
               <span>Travel well. Spend thoughtfully.</span>
             </footer>
-          </>
+            </div>
         )}
       </main>
 

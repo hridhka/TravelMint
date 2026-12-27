@@ -562,6 +562,7 @@ const [profileLoading, setProfileLoading] = useState(false);
                   className={`settings-appearance-card ${
                     preferences.appearance === "light" ? "selected" : ""
                   }`}
+                  aria-pressed={preferences.appearance === "light"}
                   onClick={() => updatePreference("appearance", "light")}
                 >
                   <span className="settings-theme-preview light-preview">
@@ -579,6 +580,7 @@ const [profileLoading, setProfileLoading] = useState(false);
                   className={`settings-appearance-card ${
                     preferences.appearance === "dark" ? "selected" : ""
                   }`}
+                  aria-pressed={preferences.appearance === "dark"}
                   onClick={() => updatePreference("appearance", "dark")}
                 >
                   <span className="settings-theme-preview dark-preview">

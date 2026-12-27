@@ -18,15 +18,27 @@ function Navbar() {
 
   const email = localStorage.getItem("email") || "";
   const initial = username.charAt(0).toUpperCase();
+  const isDashboardPage = location.pathname === "/dashboard";
+  const isTripDetailsPage = /^\/trips\/[^/]+$/.test(location.pathname);
 
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 30);
+    const handleScroll = () => {
+      const tripHero = isTripDetailsPage
+        ? document.querySelector(".trip-welcome-hero")
+        : null;
+
+      setScrolled(
+        tripHero
+          ? tripHero.getBoundingClientRect().bottom <= 0
+          : window.scrollY > 30
+      );
+    };
 
     handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
 
     return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+  }, [isTripDetailsPage]);
 
   useEffect(() => {
     setProfileOpen(false);
@@ -73,8 +85,18 @@ function Navbar() {
     },
   ];
 
-  const isTripDetailsPage = /^\/trips\/[^/]+$/.test(location.pathname);
-  const visibleLinks = links;
+  const aiLink = {
+    label: "Travel AI",
+    path: "/ai-assistant",
+    icon: (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="m12 2 1.8 7.2L21 11l-7.2 1.8L12 20l-1.8-7.2L3 11l7.2-1.8L12 2Z" />
+        <path d="m19 16 .8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z" />
+      </svg>
+    ),
+  };
+
+  const visibleLinks = isDashboardPage ? links : [...links, aiLink];
 
   const settingsIcon = (
     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -100,7 +122,11 @@ function Navbar() {
   );
 
   return (
-    <header className={`travel-navbar-shell ${scrolled ? "is-scrolled" : ""}`}>
+    <header
+      className={`travel-navbar-shell ${scrolled ? "is-scrolled" : ""} ${
+        isDashboardPage ? "" : "site-navbar"
+      } ${isTripDetailsPage ? "trip-details-navbar" : ""}`}
+    >
       <nav className="travel-navbar" aria-label="Main navigation">
         <button
           type="button"
