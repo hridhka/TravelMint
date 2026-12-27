@@ -7,6 +7,7 @@ import authRoutes from "./routes/authRoutes.js";
 import tripRoutes from "./routes/tripRoutes.js";
 import expenseRoutes from "./routes/expenseRoutes.js";
 import aiRoutes from "./routes/aiRoutes.js";
+import destinationPhotoRoutes from "./routes/destinationPhotoRoutes.js";
 
 dotenv.config();
 
@@ -42,6 +43,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/trips", tripRoutes);
 app.use("/api/expenses", expenseRoutes);
 app.use("/api/ai", aiRoutes);
+app.use("/api/destinations", destinationPhotoRoutes);
 
 app.get("/", (_, res) => {
   res.send("Backend running");

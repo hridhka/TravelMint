@@ -70,7 +70,23 @@ export const getTripSummary = async (req, res) => {
 
   const trip = await pool.query(
     `
-    SELECT title, start_date, end_date, budget 
+    SELECT
+      title,
+      start_date,
+      end_date,
+      budget,
+      COALESCE(
+        NULLIF(to_jsonb(trips)->>'destination', ''),
+        NULLIF(to_jsonb(trips)->>'location', ''),
+        NULLIF(to_jsonb(trips)->>'city', ''),
+        NULLIF(to_jsonb(trips)->>'landmark', ''),
+        title
+      ) AS destination,
+      -- Destination metadata is optional in older trip records.
+      to_jsonb(trips)->>'city' AS city,
+      to_jsonb(trips)->>'landmark' AS landmark,
+      to_jsonb(trips)->>'location' AS location,
+      to_jsonb(trips)->>'country' AS country
     FROM trips 
     WHERE id=$1 AND user_id=$2
     `,
